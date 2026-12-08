@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# camguard: check and control camera use on an Android phone from a computer, over adb.
+# Needs Android platform-tools (adb) and USB debugging turned on in Developer options.
+#
+#   camguard status          say whether any app has a camera open right now (exit code 2 if one does)
+#   camguard watch [secs]    keep checking (default every 2s); beeps and speaks while a camera is on
+#   camguard block           switch Camera access off for every app (Android 12+)
+#   camguard unblock         switch Camera access back on
+#   camguard install [apk]   install the Camera Guard app (default CameraGuard.apk)
+set -uo pipefail
+
+need_adb() {
+  command -v adb >/dev/null 2>&1 || { echo "adb not found. On a Mac: brew install android-platform-tools"; exit 1; }
+}
+
+# Prints one line per open camera, like "camera 0: com.example.app". Prints nothing when all are closed.
+active() {
+  adb shell dumpsys media.camera 2>/dev/null | tr -d '\r' | awk '
+    /Device [^ ]+ is open/ { id = $2; want = 1; next }
+    want && /Client package:/ { print "camera " id ": " $3; want = 0; found = 1 }
+    /Client Package Name:/ {
+      if (match($0, /Client Package Name: [^,)]+/)) alt = alt "\n" "camera: " substr($0, RSTART + 21, RLENGTH - 21)
+    }
+    END { if (!found && alt != "") print substr(alt, 2) }'
+}
+
+speak() {
+  if command -v say >/dev/null 2>&1; then say "$1" >/dev/null 2>&1 &
+  elif command -v spd-say >/dev/null 2>&1; then spd-say "$1" >/dev/null 2>&1 &
+  fi
+}
+
+cmd="${1:-status}"
+case "$cmd" in
+  status)
+    need_adb
+    out="$(active || true)"
+    if [ -n "$out" ]; then echo "CAMERA ON"; printf '%s\n' "$out"; exit 2; fi
+    echo "All cameras off"
+    ;;
+  watch)
+    need_adb
+    every="${2:-2}"
+    echo "Watching cameras every ${every}s. Ctrl+C to stop."
+    while true; do
+      out="$(active || true)"
+      if [ -n "$out" ]; then
+        printf '\a%s  CAMERA ON\n%s\n' "$(date +%T)" "$out"
+        speak "Camera is on. Turn it off."
+      fi
+      sleep "$every"
+    done
+    ;;
+  block)
+    need_adb
+    if adb shell cmd sensor_privacy enable 0 camera; then echo "Camera access is now off for every app."
+    else echo "This phone didn't accept the command. Use the Camera access tile in Quick Settings."; fi
+    ;;
+  unblock)
+    need_adb
+    if adb shell cmd sensor_privacy disable 0 camera; then echo "Camera access is back on."
+    else echo "This phone didn't accept the command. Use the Camera access tile in Quick Settings."; fi
+    ;;
+  install)
+    need_adb
+    adb install -r "${2:-CameraGuard.apk}"
+    ;;
+  -h|--help|help|*)
+    sed -n '2,11p' "$0"
+    [ "$cmd" = "help" ] || [ "$cmd" = "-h" ] || [ "$cmd" = "--help" ]
+    ;;
+esac

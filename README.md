@@ -51,3 +51,32 @@ Animal-coded poker companion (Cats=Clubs, Dogs=Diamonds, Hogs=Hearts, Snakes=Spa
 # HireCall site
 
 `hirecall/` — full site for hirecall.netlify.app: home, pricing, signup (Netlify form with resume upload), thanks, privacy, terms, 404. Drag the folder's contents onto Netlify to update the live site, then enable Forms → form detection.
+
+---
+
+# Cipher Hold'em
+
+Texas hold'em dealt from one phone. Each player's two hole cards turn into two code words that are safe to say out loud or text; only that player's private key turns them back into cards.
+
+**Open on your phone:** https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/cipher-holdem/index.html
+
+- Dealer view: players and keys, deal, flop, turn, river, showdown with hand ranking, deck seal
+- Read codes aloud or text them; players decode in **Decode my hand** with their key (plus an optional PIN)
+- Buy-ins with a per-player spending limit for the night
+- Paper decoder for players without a phone, and an idea queue
+- CLI: `cipher-holdem/cipherholdem.py` (keygen, encode, decode, deal, sheet, verify)
+
+Details: [cipher-holdem/README.md](cipher-holdem/README.md)
+
+---
+
+# Camera Guard
+
+An Android app that watches every camera and keeps alarming (notification, vibration, optional sound) until no app has one open.
+
+**Get the APK:** newest **Camera Guard build** under [Releases](https://github.com/tempohadesvine-hash/animated-adventure/releases), built by GitHub Actions on every change.
+
+- CLI over adb: `camera-guard/camguard status | watch | block | unblock | install`
+
+Details: [camera-guard/README.md](camera-guard/README.md)
+

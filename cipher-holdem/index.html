@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cipher Hold'em</title>
+<meta name="claude:search" content="A Texas hold'em dealer app where one phone shuffles and deals, and each player's two hole cards are turned into a pair of code words that are safe to read aloud or text. Each player decodes their own words with a private key and optional PIN, so nobody else at the table learns their cards. Green felt table with ivory playing cards, seats with code words, a buy-in limit tracker and a paper decoder sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* VOICE everyday: a game-night tool that has to work fast at a real table
+   IDEA a dealer's felt layout with an ivory card shoe and printed decoder slips
+   PICTURE the felt itself: board slots plus every seat's spoken code words
+   COLOUR felt green #0d5a3c, ivory #fbf8f1, card red #c41e3a, ink #13201a
+   TYPE Big Shoulders Display for cards and codes + Inter for everything else
+   LAYOUT felt band full width (hud, board, actions, seats); panels in two columns below; phone stacks felt, seats, panels */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1410);--ink:light-dark(#13201a,#e8efe9);--muted:light-dark(#4f5e56,#a9b8b0);--panel:light-dark(#f6f4ee,#121e18);--line:light-dark(#dcd6c8,#2a3a32);--felt:#0d5a3c;--ivory:#fbf8f1;--red:#c41e3a;--gold:#f1cf6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+button,input,select,textarea{font:inherit;font-size:16px}
+.b{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
+.b:hover{filter:brightness(1.06)}.b:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.b.pri{background:var(--red);border-color:var(--red);color:#fff}.b[disabled]{opacity:.45;cursor:not-allowed}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-bottom:16px}
+.top h1{font-size:clamp(34px,6vw,52px)}
+.top p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs a{min-height:40px;display:flex;align-items:center;padding:6px 14px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--felt);color:var(--ivory)}
+</style>
+<header class="band top">
+  <div>
+    <h1>Cipher Hold'em</h1>
+    <p>Deal from one phone. Say each player's two code words out loud or text them. Only that player's key turns the words into cards.</p>
+  </div>
+  <nav class="tabs" aria-label="Mode"><a href="#dealer" id="tabDealer">Dealer</a><a href="#player" id="tabPlayer">Decode my hand</a></nav>
+</header>
+
+<style>
+.felt{background:radial-gradient(120% 90% at 50% 0%,#167a50 0%,#0d5a3c 55%,#09432c 100%);color:var(--ivory)}
+.hud{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;font-size:15px;color:#d6eadf}
+.hud b{font-family:"Big Shoulders Display",Impact,sans-serif;font-size:24px;color:var(--ivory);letter-spacing:.02em}
+.hud code{font-size:14px;color:var(--gold);overflow-wrap:anywhere}
+.board{display:flex;gap:clamp(6px,1.6vw,14px);justify-content:center;margin:clamp(14px,2.5vw,26px) 0}
+.card{width:clamp(50px,11vw,84px);aspect-ratio:5/7;border-radius:9px;background:var(--ivory);color:#16201b;display:grid;place-items:center;align-content:center;box-shadow:0 2px 0 #00000040,inset 0 -3px 0 #e7e0cf;font-family:"Big Shoulders Display",Impact,sans-serif;line-height:.95}
+.card b{font-size:clamp(20px,4.6vw,34px)}.card i{font-style:normal;font-size:clamp(18px,4vw,30px)}
+.card.red{color:var(--red)}
+.card.slot{background:transparent;border:2px dashed #ffffff55;box-shadow:none}
+.card.sm{width:46px;font-size:12px}.card.sm b{font-size:21px}.card.sm i{font-size:18px}
+.card.lg{width:clamp(110px,34vw,170px)}.card.lg b{font-size:clamp(44px,12vw,68px)}.card.lg i{font-size:clamp(40px,11vw,60px)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:clamp(16px,3vw,28px)}
+.felt .b{background:#ffffff14;border-color:#ffffff40;color:var(--ivory)}
+.felt .b.pri{background:var(--red);border-color:#ff8f9f66}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.seat{background:#06301fcc;border:1px solid #ffffff2a;border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.seat.folded{opacity:.5}.seat.win{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.seat header{display:flex;align-items:center;gap:8px}
+.seat h3{font-size:24px;flex:1;overflow-wrap:anywhere}
+.tag{font-size:13px;color:#cfe5d9;white-space:nowrap}
+.dbtn{width:26px;height:26px;border-radius:50%;background:var(--ivory);color:#16201b;display:grid;place-items:center;font:700 13px Inter,sans-serif}
+.code{font-family:"Big Shoulders Display",Impact,sans-serif;font-size:clamp(28px,5vw,34px);letter-spacing:.03em;color:var(--gold);line-height:1}
+.code small{display:block;font:600 13px Inter,sans-serif;color:#cfe5d9;letter-spacing:0;margin-top:4px}
+.seat .row{display:flex;flex-wrap:wrap;gap:6px}.seat .b{min-height:40px;padding:6px 12px;font-size:15px}
+.hole{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hole span{font-size:14px;color:#e6f2eb}
+.feltnote{margin:14px 0 0;font-size:14px;color:#cfe5d9}
+.feltnote button{background:none;border:0;color:var(--gold);text-decoration:underline;font-size:14px;cursor:pointer;padding:0}
+</style>
+<main id="dealer">
+<section class="band felt" aria-label="Table">
+  <div class="hud"><span>Game <b id="gid">----</b></span><span>Hand <b id="hno">0</b></span><span id="stageTxt">No hand dealt</span><span>Deck seal <code id="seal">none yet</code></span></div>
+  <div class="board" id="board"></div>
+  <div class="actions">
+    <button class="b pri" id="bDeal">Deal hand</button>
+    <button class="b" id="bFlop">Flop</button><button class="b" id="bTurn">Turn</button><button class="b" id="bRiver">River</button>
+    <button class="b" id="bBoardSay">Read board</button><button class="b" id="bAllSay">Read all codes</button>
+    <button class="b" id="bShow">Showdown</button>
+  </div>
+  <div class="seats" id="seats"></div>
+  <p class="feltnote" id="sampleNote">Sample table with made-up players so you can see it working. <button id="bClearSample">Clear it and set up yours</button></p>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px}
+.panel h2{font-size:30px}.panel p{margin:0;color:var(--muted);font-size:15px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr)}}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.list li .who{flex:1 1 140px;font-weight:600}.list li .who small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.list .b{min-height:38px;padding:4px 10px;font-size:14px}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;flex:1 1 100%}.meter i{display:block;height:100%;background:var(--felt)}
+.meter.full i{background:var(--red)}
+.nums{white-space:nowrap;font-variant-numeric:tabular-nums}
+pre.sheet{max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;line-height:1.45;margin:0}
+.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.inline label{flex:1 1 140px}
+</style>
+<section class="band grid2" aria-label="Dealer tools">
+  <div class="panel" id="pPlayers">
+    <h2>Players and keys</h2>
+    <p>Each player gets a private 16-character key once. They type it into "Decode my hand" on their own phone, and the key-check words must match what you see here.</p>
+    <form class="form" id="fAdd">
+      <label>Name<input id="iName" maxlength="24" autocomplete="off" required></label>
+      <label>Phone for texts (optional)<input id="iPhone" inputmode="tel" autocomplete="off"></label>
+      <button class="b pri" type="submit">Add player</button>
+    </form>
+    <ul class="list" id="plist"></ul>
+    <div class="inline"><button class="b" id="bNewGame">New game (fresh game code)</button></div>
+  </div>
+
+  <div class="panel" id="pBank">
+    <h2>Buy-ins and spending limit</h2>
+    <p>Set the most anyone can put in tonight. The app refuses a buy-in that would go over it.</p>
+    <div class="inline">
+      <label>Max per player tonight<input id="iLimit" type="number" min="1" step="1" inputmode="numeric"></label>
+      <label>Standard buy-in<input id="iBuy" type="number" min="1" step="1" inputmode="numeric"></label>
+    </div>
+    <ul class="list" id="blist"></ul>
+    <div class="inline"><button class="b" id="bResetBank">Start a new night</button></div>
+  </div>
+
+  <div class="panel" id="pPaper">
+    <h2>Paper decoder</h2>
+    <p>For a player without a phone: a private sheet that turns their code words into cards by hand, for this game code.</p>
+    <div class="inline"><label>Player<select id="sPaper"></select></label><button class="b" id="bSheet">Make sheet</button></div>
+    <pre class="sheet" id="sheet" hidden></pre>
+    <div class="inline" id="sheetBtns" hidden><button class="b" id="bSheetCopy">Copy sheet</button><button class="b" id="bSheetDl" hidden>Download sheet</button></div>
+  </div>
+
+  <div class="panel" id="pIdeas">
+    <h2>Idea queue</h2>
+    <p>Drop ideas for this app here. They stay on this device.</p>
+    <form class="inline" id="fIdea"><label>New idea<input id="iIdea" maxlength="140" autocomplete="off"></label><button class="b" type="submit">Add</button></form>
+    <ul class="list" id="ilist"></ul>
+    <details><summary>Backup and restore this table</summary>
+      <p style="margin-top:8px">The backup holds every player's key. Keep it private.</p>
+      <div class="inline" style="margin-top:8px"><button class="b" id="bBackup">Copy backup</button></div>
+      <label style="margin-top:8px">Paste a backup to restore<textarea id="tRestore" rows="3"></textarea></label>
+      <div class="inline" style="margin-top:8px"><button class="b" id="bRestore">Restore</button></div>
+    </details>
+  </div>
+</section>
+</main>
+
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.reveal{background:radial-gradient(120% 90% at 50% 0%,#167a50 0%,#0d5a3c 60%,#09432c 100%);color:var(--ivory);border-radius:18px;padding:20px;display:grid;gap:14px;justify-items:center;min-height:300px;align-content:center;text-align:center}
+.reveal .pair{display:flex;gap:14px}
+.reveal p{margin:0;color:#d6eadf}.reveal .b{background:#ffffff14;border-color:#ffffff40;color:var(--ivory)}
+.check{font-family:"Big Shoulders Display",Impact,sans-serif;font-size:26px;color:var(--felt)}
+:root[data-theme=dark] .check{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .check{color:var(--gold)}}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+</style>
+<main id="player" hidden>
+<section class="band pgrid" aria-label="Decode my hand">
+  <div class="panel">
+    <h2>Decode my hand</h2>
+    <div id="keyBox"></div>
+    <form id="fDecode" style="display:grid;gap:10px">
+      <div class="two"><label>Game code<input id="dGame" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7QA"></label>
+      <label>Hand number<input id="dHand" type="number" min="1" inputmode="numeric"></label></div>
+      <div class="two"><label>First word<input id="dW1" list="wordlist" autocomplete="off" autocapitalize="none"></label>
+      <label>Second word<input id="dW2" list="wordlist" autocomplete="off" autocapitalize="none"></label></div>
+      <datalist id="wordlist"></datalist>
+      <button class="b pri" type="submit">Show my cards</button>
+      <details><summary>Paste the text message instead</summary>
+        <label style="margin-top:8px">Message<textarea id="dPaste" rows="2"></textarea></label>
+        <button class="b" type="button" id="bParse" style="margin-top:8px">Fill from message</button>
+      </details>
+    </form>
+  </div>
+  <div class="reveal" id="reveal" aria-live="polite">
+    <div class="pair"><div class="card lg slot"></div><div class="card lg slot"></div></div>
+    <p>Your cards show here, only on this phone. Codes are safe to say out loud: without your key, every hand is equally likely.</p>
+  </div>
+</section>
+</main>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);max-width:min(520px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:#000a}
+dialog h3{font-size:28px;margin-bottom:8px}dialog p{margin:0 0 12px}
+.keytxt{font-family:"Big Shoulders Display",Impact,sans-serif;font-size:clamp(26px,7vw,38px);letter-spacing:.06em;overflow-wrap:anywhere;color:var(--red)}
+.dbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style>
+<dialog id="dlg"><div id="dlgBody"></div><div class="dbtns" id="dlgBtns"></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const WORDS=["anchor","apple","banjo","bison","canyon","cobra","dolphin","drum","eagle","ember","falcon","fiddle","glacier","guitar","harbor","hornet","igloo","island","jaguar","jungle","kayak","kettle","lantern","lemon","maple","meteor","nectar","nickel","oasis","orbit","panda","piano","quartz","quiver","rocket","ruby","saddle","summit","tiger","tulip","umbrella","unicorn","velvet","violin","walrus","willow","xenon","xylophone","yacht","yodel","zebra","zephyr"];
+const RANKS="23456789TJQKA",RN=["two","three","four","five","six","seven","eight","nine","ten","jack","queen","king","ace"];
+const RP=["Twos","Threes","Fours","Fives","Sixes","Sevens","Eights","Nines","Tens","Jacks","Queens","Kings","Aces"];
+const RS=["Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Jack","Queen","King","Ace"];
+const SUITS=["♣","♦","♥","♠"],SN=["clubs","diamonds","hearts","spades"],B32="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const enc=new TextEncoder(),$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- crypto ---------- */
+function b32enc(bytes){let bits=0,val=0,out="";for(const b of bytes){val=(val<<8)|b;bits+=8;while(bits>=5){bits-=5;out+=B32[(val>>bits)&31];}val&=(1<<bits)-1;}if(bits>0)out+=B32[(val<<(5-bits))&31];return out;}
+function normKey(s){return String(s).toUpperCase().replace(/[\s-]/g,"");}
+function b32dec(str){const s=normKey(str);if(!/^[A-Z2-7]*$/.test(s))throw new Error("chars");let bits=0,val=0;const out=[];for(const ch of s){val=(val<<5)|B32.indexOf(ch);bits+=5;if(bits>=8){bits-=8;out.push((val>>bits)&255);}val&=(1<<bits)-1;}return new Uint8Array(out);}
+const fmtKey=k=>normKey(k).replace(/(.{4})(?=.)/g,"$1-");
+function randBytes(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return a;}
+function randInt(n){const lim=Math.floor(4294967296/n)*n,a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=lim);return a[0]%n;}
+const hex=u=>[...u].map(x=>x.toString(16).padStart(2,"0")).join("");
+const newKey=()=>b32enc(randBytes(10));
+const newGame=()=>b32enc(randBytes(3)).slice(0,4);
+async function hmac(keyBytes,msg){const k=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",k,enc.encode(msg)));}
+async function offsets(keyStr,game,hand){const b=await hmac(b32dec(keyStr),`CH1|${game.toUpperCase()}|${hand}`);return[((b[0]<<8)|b[1])%52,((b[2]<<8)|b[3])%52];}
+async function encodeHole(keyStr,game,hand,cards){const[a,b]=[...cards].sort((x,y)=>x-y);const[o1,o2]=await offsets(keyStr,game,hand);return[(a+o1)%52,(b+o2)%52];}
+async function decodeHole(keyStr,game,hand,w){const[o1,o2]=await offsets(keyStr,game,hand);const a=(w[0]-o1+52)%52,b=(w[1]-o2+52)%52;return{cards:[a,b],ok:a<b};}
+async function sha256hex(str){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(str))));}
+async function keyCheck(keyStr){const h=await sha256hex("CH1-FP|"+normKey(keyStr));return WORDS[parseInt(h.slice(0,4),16)%52]+"-"+WORDS[parseInt(h.slice(4,8),16)%52];}
+function shuffle(){const d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=randInt(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
+async function pinKey(pin,salt){const base=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);}
+const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function lockKey(keyStr,pin){const salt=randBytes(16),iv=randBytes(12);const k=await pinKey(pin,salt);return{salt:b64(salt),iv:b64(iv),ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,enc.encode(keyStr))))};}
+async function unlockKey(lock,pin){const k=await pinKey(pin,unb64(lock.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(lock.iv)},k,unb64(lock.ct)));}
+
+/* ---------- cards and hand ranking ---------- */
+const rank=i=>i%13,suit=i=>Math.floor(i/13),isRed=i=>suit(i)===1||suit(i)===2;
+const cardTxt=i=>(RANKS[rank(i)]==="T"?"10":RANKS[rank(i)])+SUITS[suit(i)];
+const cardSay=i=>RN[rank(i)]+" of "+SN[suit(i)];
+const cardHTML=(i,sz="")=>i==null?`<div class="card slot ${sz}"></div>`:`<div class="card ${isRed(i)?"red":""} ${sz}" aria-label="${cardSay(i)}"><b>${RANKS[rank(i)]==="T"?"10":RANKS[rank(i)]}</b><i>${SUITS[suit(i)]}</i></div>`;
+function strHi(set){for(let h=12;h>=4;h--){let ok=true;for(let k=0;k<5;k++)if(!set[h-k]){ok=false;break;}if(ok)return h;}return set[12]&&set[0]&&set[1]&&set[2]&&set[3]?3:-1;}
+function evaluate(cs){const cnt=Array(13).fill(0),bySuit=[[],[],[],[]];for(const c of cs){cnt[rank(c)]++;bySuit[suit(c)].push(rank(c));}
+  const fl=bySuit.find(a=>a.length>=5);
+  if(fl){const set=Array(13).fill(false);fl.forEach(r=>set[r]=true);const h=strHi(set);if(h>=0)return[8,h];}
+  const desc=[];for(let r=12;r>=0;r--)if(cnt[r])desc.push(r);
+  const quads=desc.filter(r=>cnt[r]===4),trips=desc.filter(r=>cnt[r]===3),pairs=desc.filter(r=>cnt[r]===2);
+  if(quads.length){const q=quads[0];return[7,q,desc.find(r=>r!==q)];}
+  if(trips.length&&(trips.length>1||pairs.length))return[6,trips[0],Math.max(trips[1]??-1,pairs[0]??-1)];
+  if(fl)return[5,...fl.slice().sort((a,b)=>b-a).slice(0,5)];
+  const set=Array(13).fill(false);desc.forEach(r=>set[r]=true);const sh=strHi(set);if(sh>=0)return[4,sh];
+  if(trips.length)return[3,trips[0],...desc.filter(r=>r!==trips[0]).slice(0,2)];
+  if(pairs.length>=2)return[2,pairs[0],pairs[1],desc.find(r=>r!==pairs[0]&&r!==pairs[1])];
+  if(pairs.length)return[1,pairs[0],...desc.filter(r=>r!==pairs[0]).slice(0,3)];
+  return[0,...desc.slice(0,5)];}
+function cmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]??-1,y=b[i]??-1;if(x!==y)return x-y;}return 0;}
+function handName(s){const[c,a,b]=s;switch(c){case 8:return a===12?"Royal flush":`Straight flush to the ${RS[a]}`;case 7:return`Four ${RP[a]}`;case 6:return`Full house, ${RP[a]} over ${RP[b]}`;case 5:return`Flush, ${RS[a]} high`;case 4:return`Straight to the ${RS[a]}`;case 3:return`Three ${RP[a]}`;case 2:return`Two pair, ${RP[a]} and ${RP[b]}`;case 1:return`Pair of ${RP[a]}`;default:return`${RS[a]} high`;}}
+
+/* ---------- storage, speech, files ---------- */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+let tts=null,dl=null;
+(async()=>{try{if(window.claude&&window.claude.use)tts=await window.claude.use("tts");}catch(e){}})();
+(async()=>{try{if(window.claude&&window.claude.use){dl=await window.claude.use("downloads");if(dl)$("#bSheetDl").hidden=false;}}catch(e){}})();
+async function say(text){if(tts){try{await tts.speak(text);return;}catch(e){if(e&&e.code==="busy")return toast("Read-aloud is busy, try again.");}}
+  try{if("speechSynthesis" in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text));return;}}catch(e){}
+  toast("Read-aloud isn't available here. Read the words on screen.");}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast("Copied");}catch(e){dialog("Copy this",`<textarea rows="6" readonly style="width:100%">${esc(text)}</textarea>`,[["Done"]]);}}
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600);}
+function dialog(title,html,btns){return new Promise(res=>{const d=$("#dlg");$("#dlgBody").innerHTML=`<h3>${esc(title)}</h3>${html}`;const box=$("#dlgBtns");box.innerHTML="";
+  btns.forEach(([label,val,pri])=>{const b=document.createElement("button");b.className="b"+(pri?" pri":"");b.textContent=label;b.onclick=()=>{d.close();res(val);};box.appendChild(b);});
+  d.onclose=()=>res(d.returnValue==="__"?undefined:undefined);try{d.showModal();}catch(e){d.setAttribute("open","");}});}
+const confirmBox=(t,m,yes)=>dialog(t,`<p>${esc(m)}</p>`,[["Cancel",false],[yes,true,true]]);
+
+/* ---------- dealer state ---------- */
+let S=store.get("ch.dealer.v1",null);
+const save=()=>store.set("ch.dealer.v1",S);
+const act=()=>S.players.filter(p=>!p.out).sort((a,b)=>a.seat-b.seat);
+const byId=id=>S.players.find(p=>p.id===id);
+function addPlayer(name,phone){const seat=S.players.reduce((m,p)=>Math.max(m,p.seat),0)+1;const p={id:b32enc(randBytes(5)),name,phone:phone||"",key:newKey(),check:"",seat,out:false,folded:false,bank:[]};S.players.push(p);return p;}
+async function fillChecks(){for(const p of S.players)if(!p.check)p.check=await keyCheck(p.key);}
+function freshState(sample){return{v:1,sample,game:newGame(),hand:0,button:null,players:[],cur:null,limit:20,buyin:10};}
+
+async function deal(){const a=act();if(a.length<2)return toast("Add at least two players who are sitting in.");
+  const i=a.findIndex(p=>p.id===S.button);S.button=a[(i+1)%a.length].id;const bi=a.findIndex(p=>p.id===S.button);
+  const order=a.slice(bi+1).concat(a.slice(0,bi+1));S.hand++;
+  const deck=shuffle(),salt=hex(randBytes(8)),seal=(await sha256hex(`CH1-SEAL|${S.game}|${S.hand}|${deck.join(",")}|${salt}`)).slice(0,12);
+  let ptr=0;const holes={};for(let r=0;r<2;r++)for(const p of order)(holes[p.id]=holes[p.id]||[]).push(deck[ptr++]);
+  const codes={};for(const p of order){codes[p.id]=await encodeHole(p.key,S.game,S.hand,holes[p.id]);p.folded=false;}
+  S.cur={hand:S.hand,deck,salt,seal,holes,codes,board:[],ptr,stage:"preflop",shown:false,order:order.map(p=>p.id)};save();render();}
+function street(n,stage,quiet){const c=S.cur;c.ptr++;for(let k=0;k<n;k++)c.board.push(c.deck[c.ptr++]);c.stage=stage;save();render();if(!quiet)say(boardSpeech());}
+function boardSpeech(){const b=S.cur?S.cur.board:[];if(!b.length)return"No board cards yet.";return["Flop",...(b.length>3?["turn"]:[]),...(b.length>4?["river"]:[])].map((n,ix)=>ix===0?`Flop: ${b.slice(0,3).map(cardSay).join(", ")}.`:ix===1?` Turn: ${cardSay(b[3])}.`:` River: ${cardSay(b[4])}.`).join("");}
+const codeWords=id=>S.cur&&S.cur.codes[id]?S.cur.codes[id].map(w=>WORDS[w]):null;
+const msgFor=p=>{const w=codeWords(p.id);return`Cipher Hold'em · game ${S.game} · hand ${S.cur.hand} · ${p.name}: ${w[0]} ${w[1]}`;};
+const sayFor=p=>{const w=codeWords(p.id);return`Seat ${p.seat}, ${p.name}: ${w[0]}. ${w[1]}.`;};
+function results(){const c=S.cur;if(!c||!c.shown||c.board.length<3)return{};const live=c.order.filter(id=>byId(id)&&!byId(id).folded);
+  const sc={};live.forEach(id=>sc[id]=evaluate([...c.holes[id],...c.board]));let best=null;live.forEach(id=>{if(!best||cmp(sc[id],best)>0)best=sc[id];});
+  return{sc,win:new Set(live.filter(id=>cmp(sc[id],best)===0))};}
+
+/* ---------- render dealer ---------- */
+function render(){const c=S.cur;$("#gid").textContent=S.game;$("#hno").textContent=c?c.hand:S.hand;
+  $("#stageTxt").textContent=!c?"No hand dealt":c.shown?"Showdown":{preflop:"Before the flop",flop:"Flop is out",turn:"Turn is out",river:"River is out"}[c.stage];
+  $("#seal").textContent=c?c.seal:"none yet";
+  $("#board").innerHTML=[0,1,2,3,4].map(k=>cardHTML(c?c.board[k]:null)).join("");
+  $("#bFlop").disabled=!c||c.stage!=="preflop";$("#bTurn").disabled=!c||c.stage!=="flop";$("#bRiver").disabled=!c||c.stage!=="turn";
+  $("#bShow").disabled=!c||c.shown;$("#bAllSay").disabled=!c;$("#bBoardSay").disabled=!c||!c.board.length;
+  const r=results();
+  $("#seats").innerHTML=S.players.slice().sort((a,b)=>a.seat-b.seat).map(p=>{const w=codeWords(p.id);const inHand=c&&c.order.includes(p.id);
+    const show=c&&c.shown&&inHand&&!p.folded;const sc=r.sc&&r.sc[p.id];
+    return`<article class="seat ${p.folded&&inHand?"folded":""} ${r.win&&r.win.has(p.id)?"win":""}" data-id="${p.id}"><header>${S.button===p.id?'<span class="dbtn" title="Dealer button">D</span>':""}<h3>${esc(p.name)}</h3><span class="tag">Seat ${p.seat}${p.out?" · sitting out":""}</span></header>
+    ${inHand?`<div class="code">${w[0]} ${w[1]}<small>Hand ${c.hand} · game ${S.game}</small></div>`:`<div class="code" style="color:#cfe5d9">${p.out?"Sitting out":c?"Not in this hand":"Waiting for the deal"}</div>`}
+    ${show?`<div class="hole">${c.holes[p.id].map(x=>cardHTML(x,"sm")).join("")}<span>${sc?esc(handName(sc))+(r.win.has(p.id)?" · wins":""):""}</span></div>`:""}
+    ${inHand?`<div class="row"><button class="b" data-a="say">Read aloud</button><button class="b" data-a="text">Text it</button>${c.shown?"":`<button class="b" data-a="fold">${p.folded?"Back in":"Folded"}</button>`}</div>`:""}</article>`;}).join("")||`<p class="feltnote">Add players below to start.</p>`;
+  $("#sampleNote").hidden=!S.sample;
+  renderPlayers();renderBank();renderPaperSel();}
+function renderPlayers(){$("#plist").innerHTML=S.players.slice().sort((a,b)=>a.seat-b.seat).map(p=>`<li data-id="${p.id}"><span class="who">${esc(p.name)} · seat ${p.seat}<small>Key check: ${esc(p.check||"…")}${p.phone?" · "+esc(p.phone):""}</small></span><button class="b" data-a="key">Show key</button><button class="b" data-a="sit">${p.out?"Sit in":"Sit out"}</button><button class="b" data-a="del">Remove</button></li>`).join("")||"<li>No players yet.</li>";}
+const cur$=n=>"$"+n;
+function renderBank(){$("#iLimit").value=S.limit;$("#iBuy").value=S.buyin;
+  $("#blist").innerHTML=S.players.slice().sort((a,b)=>a.seat-b.seat).map(p=>{const tot=p.bank.reduce((s,x)=>s+x,0),pct=Math.min(100,tot/S.limit*100),full=tot+S.buyin>S.limit;
+    return`<li data-id="${p.id}"><span class="who">${esc(p.name)}<small class="nums">${cur$(tot)} in · ${cur$(Math.max(0,S.limit-tot))} left of ${cur$(S.limit)}</small></span><button class="b" data-a="buy" ${full?"disabled":""}>${full?"Limit reached":"Buy in "+cur$(S.buyin)}</button><span class="meter ${full?"full":""}"><i style="width:${pct}%"></i></span></li>`;}).join("")||"<li>No players yet.</li>";}
+function renderPaperSel(){const s=$("#sPaper"),v=s.value;s.innerHTML=S.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");if(v)s.value=v;}
+function renderIdeas(){const I=store.get("ch.ideas.v1",[]);$("#ilist").innerHTML=I.map((t,i)=>`<li><span class="who">${esc(t)}</span><button class="b" data-i="${i}">Done</button></li>`).join("")||"<li>No ideas yet.</li>";}
+
+/* ---------- dealer events ---------- */
+$("#bDeal").onclick=async()=>{if(S.cur&&!S.cur.shown&&S.cur.stage!=="river"&&!(await confirmBox("Deal a new hand?","The current hand isn't finished. Dealing now replaces it.","Deal new hand")))return;await deal();if(S.cur)toast(`Hand ${S.cur.hand} dealt. Read or text each code.`);};
+$("#bFlop").onclick=()=>street(3,"flop");$("#bTurn").onclick=()=>street(1,"turn");$("#bRiver").onclick=()=>street(1,"river");
+$("#bBoardSay").onclick=()=>say(boardSpeech());
+$("#bAllSay").onclick=()=>{const c=S.cur;if(!c)return;say(`Game ${S.game.split("").join(" ")}. Hand ${c.hand}. `+c.order.map(id=>sayFor(byId(id))).join(" "));};
+$("#bShow").onclick=async()=>{const c=S.cur;if(!c)return;if(!(await confirmBox("Show everyone's cards?","Players still in the hand get their cards turned face up and ranked. Folded players stay hidden.","Show cards")))return;
+  c.shown=true;save();render();const r=results();if(r.win&&r.win.size){const names=[...r.win].map(id=>byId(id).name).join(" and ");const sc=r.sc[[...r.win][0]];toast(`${names}: ${handName(sc)}`);say(`${names} ${r.win.size>1?"split with":"wins with"} ${handName(sc)}.`);}
+  else if(c.board.length<3)toast("Cards shown. Deal the flop to rank hands.");};
+$("#seats").onclick=e=>{const b=e.target.closest("button[data-a]");if(!b)return;const p=byId(b.closest(".seat").dataset.id);if(!p)return;
+  if(b.dataset.a==="say")say(sayFor(p));
+  if(b.dataset.a==="fold"){p.folded=!p.folded;save();render();}
+  if(b.dataset.a==="text"){const m=msgFor(p);const ph=p.phone.replace(/[^\d+]/g,"");dialog(`Text ${p.name}`,`<p>${esc(m)}</p>${ph?`<p><a href="sms:${esc(ph)}?body=${encodeURIComponent(m)}">Open Messages to ${esc(p.phone)}</a> (if your phone allows it here)</p>`:"<p>No phone saved. Copy the text and send it yourself.</p>"}`,[["Close"],["Copy text","copy",true]]).then(v=>{if(v==="copy")copy(m);});}};
+$("#fAdd").onsubmit=async e=>{e.preventDefault();const n=$("#iName").value.trim();if(!n)return;if(S.sample){S=freshState(false);}
+  const p=addPlayer(n,$("#iPhone").value.trim());p.check=await keyCheck(p.key);$("#iName").value="";$("#iPhone").value="";save();render();showKey(p);};
+async function showKey(p){if(!(await dialog(`Key for ${p.name}`,`<p>Hand the phone to ${esc(p.name)} only, then tap Show.</p>`,[["Later",false],["Show",true,true]])))return;
+  await dialog(`${p.name}'s key`,`<p class="keytxt">${esc(fmtKey(p.key))}</p><p>Type it into "Decode my hand" on your own phone. Your screen should then show the key check <b>${esc(p.check)}</b>.</p>`,[["Hide key",true,true]]);}
+$("#plist").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const p=byId(b.closest("li").dataset.id);if(!p)return;
+  if(b.dataset.a==="key")showKey(p);
+  if(b.dataset.a==="sit"){p.out=!p.out;save();render();}
+  if(b.dataset.a==="del"&&await confirmBox(`Remove ${p.name}?`,"Their key is deleted from this table.","Remove")){S.players=S.players.filter(x=>x.id!==p.id);if(S.button===p.id)S.button=null;save();render();}};
+$("#bNewGame").onclick=async()=>{if(!(await confirmBox("Start a new game?","You get a fresh game code and hand 1. Players keep their keys.","New game")))return;S.game=newGame();S.hand=0;S.cur=null;S.players.forEach(p=>p.folded=false);save();render();toast(`New game code ${S.game}`);};
+$("#bClearSample").onclick=async()=>{if(!(await confirmBox("Clear the sample table?","The made-up players and hand are removed.","Clear")))return;S=freshState(false);save();render();$("#iName").focus();};
+$("#iLimit").onchange=e=>{S.limit=Math.max(1,Math.round(+e.target.value||S.limit));save();renderBank();};
+$("#iBuy").onchange=e=>{S.buyin=Math.max(1,Math.round(+e.target.value||S.buyin));save();renderBank();};
+$("#blist").onclick=e=>{const b=e.target.closest("button[data-a=buy]");if(!b)return;const p=byId(b.closest("li").dataset.id);const tot=p.bank.reduce((s,x)=>s+x,0);
+  if(tot+S.buyin>S.limit)return toast(`${p.name} is at the limit for tonight.`);p.bank.push(S.buyin);save();renderBank();toast(`${p.name} bought in ${cur$(S.buyin)}. ${cur$(S.limit-tot-S.buyin)} left tonight.`);};
+$("#bResetBank").onclick=async()=>{if(await confirmBox("Start a new night?","Everyone's buy-in total goes back to zero.","Reset")){S.players.forEach(p=>p.bank=[]);save();renderBank();}};
+let sheetText="",sheetName="";
+$("#bSheet").onclick=async()=>{const p=byId($("#sPaper").value);if(!p)return toast("Add a player first.");const rows=[];
+  for(let h=1;h<=60;h++){const[o1,o2]=await offsets(p.key,S.game,h);rows.push(`Hand ${String(h).padStart(2)}: ${String(o1).padStart(2)} ${String(o2).padStart(2)}`);}
+  const cols=(arr,n)=>{const out=[];const per=Math.ceil(arr.length/n);for(let i=0;i<per;i++)out.push(arr.filter((_,j)=>j%per===i).map(s=>s.padEnd(20)).join(" ").trimEnd());return out.join("\n");};
+  sheetText=`CIPHER HOLD'EM PAPER DECODER for ${p.name}. Keep it private.\nGame ${S.game} · key check ${p.check}\n\nHOW TO DECODE: find the hand number below and its two offsets.\nTurn each code word into its number with the WORD list.\nSubtract the matching offset; if the result is below 0, add 52.\nLook both results up in the CARD list. The first card is always the lower number.\n\nOFFSETS (first, second)\n${cols(rows,3)}\n\nWORDS\n${cols(WORDS.map((w,i)=>`${String(i).padStart(2)} ${w}`),4)}\n\nCARDS\n${cols([...Array(52).keys()].map(i=>`${String(i).padStart(2)} ${cardTxt(i)}`),4)}\n`;
+  sheetName=`decoder-${p.name.replace(/[^\w-]+/g,"_")}-${S.game}.txt`;$("#sheet").textContent=sheetText;$("#sheet").hidden=false;$("#sheetBtns").hidden=false;};
+$("#bSheetCopy").onclick=()=>copy(sheetText);
+$("#bSheetDl").onclick=async()=>{if(!dl)return copy(sheetText);try{await dl.save({filename:sheetName,data:sheetText});}catch(e){toast("Download didn't happen. Use Copy instead.");}};
+$("#fIdea").onsubmit=e=>{e.preventDefault();const t=$("#iIdea").value.trim();if(!t)return;const I=store.get("ch.ideas.v1",[]);I.push(t);store.set("ch.ideas.v1",I);$("#iIdea").value="";renderIdeas();};
+$("#ilist").onclick=e=>{const b=e.target.closest("button[data-i]");if(!b)return;const I=store.get("ch.ideas.v1",[]);I.splice(+b.dataset.i,1);store.set("ch.ideas.v1",I);renderIdeas();};
+$("#bBackup").onclick=()=>copy(JSON.stringify(S));
+$("#bRestore").onclick=async()=>{try{const v=JSON.parse($("#tRestore").value);if(!v||!Array.isArray(v.players))throw 0;if(!(await confirmBox("Restore this backup?","It replaces the table on this device.","Restore")))return;S=v;S.sample=false;await fillChecks();save();render();toast("Table restored");}catch(e){toast("That doesn't look like a Cipher Hold'em backup.");}};
+
+/* ---------- player mode ---------- */
+let P=store.get("ch.player.v1",{key:null,lock:null,check:"",game:"",hand:""}),unlocked=null,hideT=null;
+const saveP=()=>store.set("ch.player.v1",P);
+function renderKeyBox(){const k=$("#keyBox");
+  if(!P.key&&!P.lock){k.innerHTML=`<form id="fKey" style="display:grid;gap:10px"><label>Your key from the dealer<input id="kIn" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH-IJKL-MNOP"></label><label>PIN to lock it (optional, 4 to 8 digits)<input id="kPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><button class="b pri" type="submit">Save my key on this phone</button></form>`;
+    $("#fKey").onsubmit=async e=>{e.preventDefault();const raw=normKey($("#kIn").value);let ok=true;try{ok=b32dec(raw).length===10&&raw.length===16;}catch(err){ok=false;}
+      if(!ok)return toast("Keys are 16 characters: letters A to Z and digits 2 to 7.");const pin=$("#kPin").value.trim();if(pin&&!/^\d{4,8}$/.test(pin))return toast("PIN must be 4 to 8 digits.");
+      P.check=await keyCheck(raw);if(pin){P.lock=await lockKey(raw,pin);P.key=null;unlocked=raw;}else{P.key=raw;P.lock=null;}saveP();renderKeyBox();toast("Key saved. Check the words match the dealer's screen.");};return;}
+  k.innerHTML=`<p>Key check: <span class="check">${esc(P.check)}</span><br>${P.lock?"Locked with your PIN.":"Saved without a PIN."} It must match the words next to your name on the dealer's screen.</p><div class="inline" style="margin-top:8px">${P.lock&&unlocked?'<button class="b" id="bLock" type="button">Lock now</button>':""}<button class="b" id="bForget" type="button">Remove key from this phone</button></div>`;
+  $("#bForget").onclick=async()=>{if(await confirmBox("Remove your key?","You'll need the dealer to show it again.","Remove")){P={key:null,lock:null,check:"",game:P.game,hand:""};unlocked=null;saveP();renderKeyBox();}};
+  if($("#bLock"))$("#bLock").onclick=()=>{unlocked=null;renderKeyBox();toast("Locked");};}
+async function getKey(){if(P.key)return P.key;if(unlocked)return unlocked;if(!P.lock){toast("Save your key first.");return null;}
+  const ok=await dialog("Enter your PIN",`<input id="pinIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN">`,[["Cancel",false],["Unlock",true,true]]);
+  const pin=document.querySelector("#pinIn")?document.querySelector("#pinIn").value:"";if(!ok)return null;
+  try{unlocked=await unlockKey(P.lock,pin);renderKeyBox();return unlocked;}catch(e){toast("Wrong PIN.");return null;}}
+const wordNum=s=>{s=String(s).trim().toLowerCase();if(/^\d+$/.test(s)&&+s<52)return+s;if(s.length<3)return -1;return WORDS.findIndex(w=>w.slice(0,3)===s.slice(0,3));};
+$("#wordlist").innerHTML=WORDS.map(w=>`<option value="${w}">`).join("");
+$("#dGame").value=P.game||"";$("#dHand").value=P.hand||"";
+$("#bParse").onclick=()=>{const t=$("#dPaste").value;const g=t.match(/game\s+([a-z2-7]{4})\b/i),h=t.match(/hand\s+(\d+)/i);const ws=(t.toLowerCase().match(/[a-z]+/g)||[]).filter(x=>WORDS.includes(x));
+  if(g)$("#dGame").value=g[1].toUpperCase();if(h)$("#dHand").value=h[1];if(ws.length>=2){$("#dW1").value=ws[ws.length-2];$("#dW2").value=ws[ws.length-1];}toast(ws.length>=2?"Filled in. Tap Show my cards.":"Couldn't find two code words in that message.");};
+$("#fDecode").onsubmit=async e=>{e.preventDefault();const game=normKey($("#dGame").value),hand=parseInt($("#dHand").value,10),w1=wordNum($("#dW1").value),w2=wordNum($("#dW2").value);
+  if(!/^[A-Z2-7]{4}$/.test(game))return toast("Game code is 4 characters, shown on the dealer's screen.");if(!(hand>0))return toast("Enter the hand number.");if(w1<0||w2<0)return toast("Use the two code words from the list.");
+  const key=await getKey();if(!key)return;P.game=game;P.hand=hand;saveP();const r=await decodeHole(key,game,hand,[w1,w2]);const rv=$("#reveal");
+  if(!r.ok){rv.innerHTML=`<p><b>Those words don't match your key for game ${esc(game)}, hand ${hand}.</b></p><p>Check the game code, hand number and both words, and that your key check matches the dealer's screen.</p>`;return;}
+  let left=30;const words=r.cards.map(cardSay).join(" and ");
+  rv.innerHTML=`<div class="pair">${r.cards.map(c=>cardHTML(c,"lg")).join("")}</div><p>${esc(words.replace(/^./,m=>m.toUpperCase()))} · hand ${hand}</p><div class="inline" style="justify-content:center"><button class="b" id="bHide">Hide now</button><button class="b" id="bMe">Read to me (earbuds in)</button></div><p id="cd">Hides in ${left}s</p>`;
+  $("#bMe").onclick=()=>say(`Your cards: ${words}.`);const hide=()=>{clearInterval(hideT);rv.innerHTML=`<div class="pair">${cardHTML(null,"lg")}${cardHTML(null,"lg")}</div><p>Hidden. Tap Show my cards to see them again.</p>`;};
+  $("#bHide").onclick=hide;try{rv.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}clearInterval(hideT);hideT=setInterval(()=>{left--;const cd=$("#cd");if(cd)cd.textContent=`Hides in ${left}s`;if(left<=0)hide();},1000);
+};
+
+/* ---------- routing and boot ---------- */
+function route(){const pl=location.hash==="#player";$("#dealer").hidden=pl;$("#player").hidden=!pl;$("#tabDealer").setAttribute("aria-current",pl?"false":"page");$("#tabPlayer").setAttribute("aria-current",pl?"page":"false");}
+addEventListener("hashchange",route);
+async function boot(){if(!S||!Array.isArray(S.players)){S=freshState(true);["Maya","Jordan","Sam","Priya"].forEach(n=>addPlayer(n,""));await fillChecks();await deal();street(3,"flop",true);}
+  else await fillChecks();render();renderIdeas();renderKeyBox();route();
+  try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({S,P}));}catch(e){}}
+window.__ch={WORDS,b32enc,b32dec,normKey,offsets,encodeHole,decodeHole,keyCheck,evaluate,cmp,handName,cardTxt,sha256hex,lockKey,unlockKey};
+boot();
+}
+</script>
+</body>
+</html>
