@@ -270,6 +270,7 @@ function magAt(f){const i=Math.round(f/binHz());let m=-200;for(let j=i-2;j<=i+2;
 function loudest(){
   let best=-200,bi=0;const lo=Math.ceil(25/binHz()),hi=Math.floor(1000/binHz());
   for(let i=lo;i<hi;i++)if(buf[i]>best){best=buf[i];bi=i}
+  if(!bi)return {f:0,db:-200}; // total silence
   // parabolic interpolation for sub-bin accuracy
   const a=buf[bi-1],b=buf[bi],c=buf[bi+1],p=.5*(a-c)/(a-2*b+c||1);
   return {f:(bi+p)*binHz(),db:best};
@@ -289,7 +290,7 @@ function draw(){
   g.stroke();
   const tf=current?.f??(mode==='lock'?+$('freq').value:null);
   if(tf){const x=lx(tf);g.strokeStyle=css('--anti');g.setLineDash([4*dpr,4*dpr]);g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.setLineDash([])}
-  const pk=loudest();$('peak').textContent=(mode==='lock'?+$('freq').value:(current?.f??pk.f)).toFixed(1);
+  const pk=loudest();const ph=mode==='lock'?+$('freq').value:(current?.f??pk.f);$('peak').textContent=ph?ph.toFixed(1):'—';
   detectFrame();
   if(autoMode&&performance.now()-lastEval>1500){lastEval=performance.now();evaluate()}
   // overall level 20 Hz–2 kHz
@@ -407,7 +408,7 @@ $('power').onclick=()=>running?stop():start().catch(e=>{
   try{ctx?.close()}catch(x){}$('state').textContent='mic error';$('detect').classList.remove('on');$('detectTxt').textContent=why;console.error(e)});
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.querySelectorAll('[data-noise]').forEach(b=>b.onclick=()=>{noiseType=b.dataset.noise;document.querySelectorAll('[data-noise]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(running)buildMask()});
-$('grab').onclick=()=>{if(!running)return;autoMode=false;current=null;paintModes();const pk=loudest();$('freq').value=pk.f.toFixed(1);sync();applyPhase();baseline=null};
+$('grab').onclick=()=>{if(!running)return;const pk=loudest();if(!pk.f)return;autoMode=false;current=null;paintModes();$('freq').value=pk.f.toFixed(1);sync();applyPhase();baseline=null};
 $('auto').onclick=()=>{if(running&&mode==='lock'){baseline=null;autoTune()}};
 document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
 sync();setMode('lock',true);setMode('auto');
