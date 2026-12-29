@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: ['android-hushfield/**', 'hushfield.html', '.github/workflows/hushfield-android.yml']
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,3 +37,9 @@ jobs:
             android-hushfield/app/build/outputs/bundle/release/*.aab
             android-hushfield/app/build/reports/lint-results-release.txt
             android-hushfield/shots/
+      - name: Publish the tested test app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk hushfield-test.apk
+          gh release view hushfield-test >/dev/null 2>&1 || gh release create hushfield-test --prerelease --title 'Hushfield test app' --notes 'Test build for Android 8 and up, not the Google Play version. Uninstall the old one first if an update will not install.'
+          gh release upload hushfield-test hushfield-test.apk --clobber

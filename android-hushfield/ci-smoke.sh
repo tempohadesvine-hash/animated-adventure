@@ -13,6 +13,7 @@ tap() { # tap the centre of the first node whose text matches $1
   done
   echo "Not found: $1"; cat u.xml; adb exec-out screencap -p > shots/fail.png; return 1
 }
+adb shell settings put global hide_error_dialogs 1 # slow emulators pop up 'Launcher isn't responding'
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n $PKG/com.mooretech.hushfield.MainActivity
 sleep 6; tap 'START LISTENING' look; adb exec-out screencap -p > shots/1-idle.png
@@ -25,4 +26,11 @@ adb shell am start -n $PKG/com.mooretech.hushfield.MainActivity
 sleep 3; tap 'START LISTENING' look
 adb exec-out screencap -p > shots/3-back.png
 ! adb logcat -d | grep -A5 'FATAL EXCEPTION'
+for f in shots/*.png; do python3 - "$f" <<'PY'
+import sys,base64,subprocess
+subprocess.run(['convert',sys.argv[1],'-resize','360x','-quality','60','/tmp/s.jpg'],check=False)
+try: print('SHOT',sys.argv[1],base64.b64encode(open('/tmp/s.jpg','rb').read()).decode())
+except OSError: print('no convert')
+PY
+done
 echo SMOKE-OK
