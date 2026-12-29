@@ -45,6 +45,8 @@ section{padding-block:28px}
 .proj:hover{transform:translateY(-3px);border-color:var(--acc)}
 .phone{aspect-ratio:390/560;max-width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
 .phone img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.cover{display:grid;place-content:center;justify-items:center;gap:14px;width:100%;height:100%;background:var(--c);color:#fff;text-align:center;padding:24px}
+.cover b{font:800 88px/1 var(--display);letter-spacing:-.03em} .cover span{font:500 13px var(--mono);letter-spacing:.06em}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .proj h3{font:700 22px/1.1 var(--display);letter-spacing:-.02em;margin:0}
 .proj p{margin:0;color:var(--mute);font-size:15px}
@@ -85,7 +87,7 @@ footer{padding-block:36px 48px;color:var(--mute);font:12px var(--mono);border-to
 
 <section class="hero">
   <h1>Small apps that do <em>one job</em> well.</h1>
-  <p class="lead">Phone-first tools, games and services, built and shipped fast. Everything below runs in your browser right now — no install, no account.</p>
+  <p class="lead">Phone-first tools, games and services, built and shipped fast. Anything marked Demo runs in your browser right now — no install, no account.</p>
 </section>
 
 <section aria-labelledby="work">
@@ -125,6 +127,62 @@ footer{padding-block:36px 48px;color:var(--mute);font:12px var(--mono);border-to
       <p>Turns messy session notes into swipeable recap flashcards using a free AI model.</p>
       <div class="tags"><span>LLM</span><span>flashcards</span></div>
       <div class="links"><a class="btn primary" href="deck.html">Open demo</a></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><img src="assets/burger-till.webp" alt="Burger Till Trainer on a phone" loading="lazy" width="390" height="760"></div>
+      <div class="meta"><h3>Burger Till Trainer</h3><span class="pill demo">Demo</span></div>
+      <p>Practice a fast-food till: ring up the order, take cash and work out the change, with Canadian tax and nickel rounding.</p>
+      <div class="tags"><span>cash handling</span><span>HST / GST</span></div>
+      <div class="links"><a class="btn primary" href="burger-till.html">Open demo</a></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><img src="assets/binary-forge.webp" alt="Binary Forge on a phone" loading="lazy" width="390" height="760"></div>
+      <div class="meta"><h3>Binary Forge</h3><span class="pill demo">Demo</span></div>
+      <p>Stack small bytecode pieces into a real WebAssembly binary, read the bytes, then race it against a JavaScript interpreter.</p>
+      <div class="tags"><span>WebAssembly</span><span>benchmark</span></div>
+      <div class="links"><a class="btn primary" href="binary-forge.html">Open demo</a></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><div class="cover" style="--c:#00585a" aria-hidden="true"><b>902</b><span>calls · texts · voicemail</span></div></div>
+      <div class="meta"><h3>Harbourline</h3><span class="pill soon">Prototype</span></div>
+      <p>A calling app concept with keypad, texts, contacts and voicemail. Calls are simulated for now.</p>
+      <div class="tags"><span>VoIP</span><span>prototype</span></div>
+      <div class="links"><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Not released yet</span></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><div class="cover" style="--c:#0c6249" aria-hidden="true"><b>暗算</b><span>read · build · flash</span></div></div>
+      <div class="meta"><h3>Anzan Trainer</h3><span class="pill soon">Coming soon</span></div>
+      <p>Mental arithmetic on a Japanese soroban: read the beads, build numbers, flash addition and grid multiplication.</p>
+      <div class="tags"><span>mental math</span><span>4 drills</span></div>
+      <div class="links"><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Not released yet</span></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><div class="cover" style="--c:#2f4bd8" aria-hidden="true"><b>≈ 240</b><span>count · sum · trend</span></div></div>
+      <div class="meta"><h3>Glance Lab</h3><span class="pill soon">Coming soon</span></div>
+      <p>Numbers flash for a moment. Guess how many there were and their sum, then watch your misses shrink.</p>
+      <div class="tags"><span>number sense</span><span>progress chart</span></div>
+      <div class="links"><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Not released yet</span></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><div class="cover" style="--c:#2b4fc4" aria-hidden="true"><b>한글</b><span>letters · blocks · phrases</span></div></div>
+      <div class="meta"><h3>Hangul Drill</h3><span class="pill soon">Coming soon</span></div>
+      <p>Learn to read Korean: letters, stacked syllable blocks and spoken travel phrases.</p>
+      <div class="tags"><span>Korean</span><span>speech</span></div>
+      <div class="links"><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Not released yet</span></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><div class="cover" style="--c:#152238" aria-hidden="true"><b>idée</b><span>learn · quiz · type</span></div></div>
+      <div class="meta"><h3>Loanword Ladder</h3><span class="pill soon">Coming soon</span></div>
+      <p>French and Spanish through words English already shares, with a list of false friends to dodge.</p>
+      <div class="tags"><span>French</span><span>Spanish</span></div>
+      <div class="links"><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Not released yet</span></div>
+    </article>
+    <article class="proj">
+      <div class="phone"><div class="cover" style="--c:#222a33" aria-hidden="true"><b>0 → 1</b><span>your first pull-up</span></div></div>
+      <div class="meta"><h3>Harbour Strength</h3><span class="pill soon">Page coming</span></div>
+      <p>1:1 strength coaching in Halifax or online, for complete beginners.</p>
+      <div class="tags"><span>coaching</span><span>Halifax</span></div>
+      <div class="links"><a class="btn primary" href="https://www.youtube.com/channel/UCYnHYkZy1W_Sxf4t088e7JA" target="_blank" rel="noopener">YouTube channel</a></div>
     </article>
   </div>
 </section>

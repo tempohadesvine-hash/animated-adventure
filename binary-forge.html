@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Binary Forge</title>
+<meta name="description" content="Stack tiny bytecode pieces into a real WebAssembly binary, read the bytes, then race it against a JavaScript interpreter.">
+<style>html:not(.owner) .own{display:none!important}[hidden]{display:none!important}body{margin:0}</style>
+<script>/* owner-only idea queue: open the page with #owner once to show it */
+{let o=location.hash==='#owner';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}document.documentElement.classList.toggle('owner',o)}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: palette of precompiled stencils -> pipeline -> raw binary hex dump -> benchmark. Single column, phone first. */
+:root{--bg:#f2f3f0;--panel:#fff;--fg:#15181a;--muted:#5f6862;--line:#d6dad4;--accent:#0a7f5a;--accent-fg:#fff;--c1:#0a7f5a;--c2:#b4560a;--c3:#2a5db0;--dim:#8a938c;--bar:#0a7f5a;--bar2:#9aa39d;
+--display:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c0f0e;--panel:#151a18;--fg:#e9eeea;--muted:#8d9891;--line:#262e2a;--accent:#3ddc97;--accent-fg:#06140d;--c1:#3ddc97;--c2:#ffa24a;--c3:#6ea8ff;--dim:#5d6862;--bar:#3ddc97;--bar2:#59635d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c0f0e;--panel:#151a18;--fg:#e9eeea;--muted:#8d9891;--line:#262e2a;--accent:#3ddc97;--accent-fg:#06140d;--c1:#3ddc97;--c2:#ffa24a;--c3:#6ea8ff;--dim:#5d6862;--bar:#3ddc97;--bar2:#59635d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body);padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font:700 22px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;margin:0}
+h2{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.pal{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 13px var(--display);letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:0 12px;min-height:44px;cursor:pointer}
+button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+button:disabled{opacity:.5}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+li.st{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;font:500 13px var(--mono)}
+li.st input{width:100%;min-width:0;font:500 14px var(--mono);padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+li.st .x{min-height:36px;min-width:36px;padding:0}
+.tag{font:500 12px var(--mono);color:var(--muted)}
+.hex{font:400 12px/1.7 var(--mono);word-break:break-all;overflow-wrap:anywhere}
+.hex span{padding:1px 0}
+.k-h{color:var(--dim)}.k-a{color:var(--c1)}.k-b{color:var(--c2)}.k-d{color:var(--c3)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font:500 12px var(--mono);color:var(--muted);margin-top:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select{font:500 14px var(--mono);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);min-height:44px}
+.res{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;font:500 12px var(--mono)}
+.bar i{display:block;height:16px;border-radius:3px;background:var(--bar);min-width:2px}
+.bar.b2 i{background:var(--bar2)}
+.bar div{min-width:0}
+.msg{font:500 13px var(--mono);margin-top:8px;color:var(--muted)}
+.idea{display:flex;gap:8px}
+.idea input{flex:1;min-width:0;font:14px var(--body);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+ul li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
+ul li button{border:0;background:none;font-size:18px;min-width:32px;min-height:32px;padding:0;color:var(--muted)}
+details summary{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Binary Forge</h1>
+    <p class="sub">Ready-made WebAssembly pieces, stitched into a real binary you can run.</p>
+  </header>
+
+  <section>
+    <h2>Components</h2>
+    <div class="pal" id="pal"></div>
+    <p class="sub">Each button adds one step. A number goes in, every step changes it, and the result comes out.</p>
+    <div class="pal" id="pre" style="margin-top:10px"></div>
+  </section>
+
+  <section>
+    <h2>Pipeline &nbsp;<span class="tag" id="pipeTag"></span></h2>
+    <ol id="pipe"></ol>
+  </section>
+
+  <section>
+    <h2>Output binary</h2>
+    <div class="hex" id="hex" aria-label="Generated WebAssembly bytes"></div>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px"><button id="cp">Copy hex</button></div>
+    <details style="margin-top:12px"><summary>Readable instructions</summary><pre id="wat" style="font:400 13px/1.6 var(--mono);overflow-x:auto;margin:8px 0 0"></pre></details>
+  </section>
+
+  <section>
+    <h2>Benchmark</h2>
+    <div class="row">
+      <select id="iters" aria-label="Iterations">
+        <option value="10000000">10M iterations</option>
+        <option value="100000000" selected>100M iterations</option>
+        <option value="500000000">500M iterations</option>
+      </select>
+      <button class="pri" id="run">Run</button>
+    </div>
+    <div class="res" id="res"></div>
+    <div class="msg" id="msg"></div>
+    <p class="sub">The interpreter looks up every step each time round, so it shows the cost of interpreting. Hand-written JavaScript would land much closer to the binary.</p>
+  </section>
+
+  <section class="own">
+    <details>
+      <summary>Idea queue</summary>
+      <div class="idea" style="margin-top:10px">
+        <input id="ideaIn" placeholder="Add an idea" aria-label="Add an idea">
+        <button id="ideaAdd">Add</button>
+      </div>
+      <ul id="ideas"></ul>
+    </details>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+
+  /* ---- reusable compiled components: each is a pre-encoded wasm stencil, with one immediate patched in ---- */
+  var OPS={
+    add:{op:0x6a,def:1013904223,js:function(x,k){return (x+k)|0}},
+    mul:{op:0x6c,def:1664525,js:function(x,k){return Math.imul(x,k)}},
+    xor:{op:0x73,def:0x5bd1e995,js:function(x,k){return x^k}},
+    shl:{op:0x74,def:3,js:function(x,k){return x<<k}},
+    shr:{op:0x76,def:15,js:function(x,k){return x>>>k}},
+    rotl:{op:0x77,def:5,js:function(x,k){k&=31;return (x<<k)|(x>>>((32-k)&31))}}
+  };
+  var pipe=[{n:"mul",k:1664525},{n:"add",k:1013904223},{n:"rotl",k:5},{n:"xor",k:0x5bd1e995}];
+
+  function sleb(v){v|=0;var o=[];for(;;){var b=v&0x7f;v>>=7;if((v===0&&!(b&0x40))||(v===-1&&(b&0x40))){o.push(b);return o}o.push(b|0x80)}}
+  function uleb(v){var o=[];do{var b=v&0x7f;v>>>=7;if(v)b|=0x80;o.push(b)}while(v);return o}
+  function sect(id,bytes){return [id].concat(uleb(bytes.length),bytes)}
+  function sized(bytes){return uleb(bytes.length).concat(bytes)}
+
+  /* copy-and-patch: copy the stencil, patch the immediate */
+  function stitch(p){
+    var segs=[],t0=performance.now();
+    var head=[0,0x61,0x73,0x6d,1,0,0,0];
+    var types=sect(1,[2, 0x60,1,0x7f,1,0x7f, 0x60,2,0x7f,0x7f,1,0x7f]);
+    var funcs=sect(3,[2,0,1]);
+    var exps=sect(7,[2, 1,0x66,0,0, 3,0x72,0x75,0x6e,0,1]);
+    var fcode=[0x00,0x20,0x00], stencils=[];
+    p.forEach(function(s){
+      var b=[0x41].concat(sleb(s.k),[OPS[s.n].op]);
+      stencils.push(b);fcode=fcode.concat(b);
+    });
+    fcode.push(0x0b);
+    /* hot loop driver: acc = f(acc ^ i) for i in 0..n */
+    var drv=[0x01,0x01,0x7f,
+      0x02,0x40,0x03,0x40,
+      0x20,2,0x20,0,0x4f,0x0d,1,
+      0x20,1,0x20,2,0x73,0x10,0,0x21,1,
+      0x20,2,0x41,1,0x6a,0x21,2,
+      0x0c,0,0x0b,0x0b,0x20,1,0x0b];
+    var code=sect(10,[2].concat(sized(fcode),sized(drv)));
+    var all=head.concat(types,funcs,exps);
+    /* assemble with colour segments */
+    segs.push({k:"h",b:all});
+    var codeHdr=code.slice(0,code.length-sized(fcode).length-sized(drv).length);
+    var fPre=uleb(fcode.length).concat([0x00,0x20,0x00]);
+    segs.push({k:"h",b:codeHdr.concat(fPre)});
+    stencils.forEach(function(b,i){segs.push({k:i%2?"b":"a",b:b})});
+    segs.push({k:"h",b:[0x0b]});
+    segs.push({k:"d",b:sized(drv)});
+    var bytes=new Uint8Array(all.concat(code));
+    return {bytes:bytes,segs:segs,us:(performance.now()-t0)*1000};
+  }
+
+  function hx(b){return b.map(function(x){return (x<16?"0":"")+x.toString(16)}).join(" ")}
+
+  var mod=null;
+  function render(){
+    var p=pipe;
+    $("pipeTag").textContent=p.length+" stencil"+(p.length===1?"":"s");
+    var ol=$("pipe");ol.replaceChildren();
+    p.forEach(function(s,i){
+      var li=document.createElement("li");li.className="st";
+      var n=document.createElement("span");n.textContent=(i+1)+". "+s.n;
+      var inp=document.createElement("input");inp.type="number";inp.value=s.k;inp.setAttribute("aria-label",s.n+" value");
+      inp.oninput=function(){var v=parseInt(inp.value,10);if(isNaN(v))return;s.k=OPS[s.n].op>=0x74?(v&31):(v|0);update()};inp.onchange=function(){inp.value=s.k};
+      var up=document.createElement("button");up.className="x";up.textContent="↑";up.setAttribute("aria-label","Move up");
+      up.onclick=function(){if(i>0){var t=p[i-1];p[i-1]=p[i];p[i]=t;render()}};
+      var rm=document.createElement("button");rm.className="x";rm.textContent="×";rm.setAttribute("aria-label","Remove");
+      rm.onclick=function(){p.splice(i,1);render()};
+      li.append(n,inp,up,rm);ol.append(li);
+    });
+    update();
+  }
+  var NAME={add:"i32.add",mul:"i32.mul",xor:"i32.xor",shl:"i32.shl",shr:"i32.shr_u",rotl:"i32.rotl"};
+  function update(){
+    mod=stitch(pipe);
+    var h=$("hex");h.replaceChildren();
+    mod.segs.forEach(function(s){
+      var sp=document.createElement("span");sp.className="k-"+s.k;sp.textContent=hx(s.b)+" ";h.append(sp);
+    });
+    $("stats").textContent="";
+    var a=document.createElement("span");a.textContent=mod.bytes.length+" bytes";
+    var b=document.createElement("span");b.textContent=mod.us<1?"stitched too fast to time here":"stitched in "+mod.us.toFixed(0)+" µs";
+    var c=document.createElement("span");c.textContent="green/orange = stencils, blue = hot loop";
+    $("stats").append(a,b,c);
+    $("wat").textContent=["(func $f (param $x i32) (result i32)","  local.get $x"].concat(pipe.map(function(s){return "  i32.const "+s.k+"  "+NAME[s.n]})).join("\n")+")";
+    $("res").replaceChildren();$("msg").textContent="";
+  }
+
+  var PRE={"Mixer":[["mul",1664525],["add",1013904223],["rotl",5],["xor",0x5bd1e995]],"Times ten":[["mul",10]],"Xorshift-style":[["shl",13],["xor",1540483477],["shr",17],["mul",5]],"Clear":[]};
+  Object.keys(PRE).forEach(function(n){var b=document.createElement("button");b.textContent=n;b.onclick=function(){pipe=PRE[n].map(function(x){return {n:x[0],k:x[1]}});render()};$("pre").append(b)});
+  $("cp").onclick=function(){var t=hx(Array.from(mod.bytes)),d=function(x){$("cp").textContent=x;setTimeout(function(){$("cp").textContent="Copy hex"},1500)};navigator.clipboard.writeText(t).then(function(){d("Copied")},function(){var r=document.createRange();r.selectNodeContents($("hex"));var g=getSelection();g.removeAllRanges();g.addRange(r);d("Selected")})};
+  var pal=$("pal");
+  Object.keys(OPS).forEach(function(n){
+    var b=document.createElement("button");b.textContent="+ "+n;
+    b.onclick=function(){if(pipe.length>=24)return;pipe.push({n:n,k:OPS[n].def});render()};
+    pal.append(b);
+  });
+
+  function jsRun(p,n,seed){
+    var acc=seed|0,L=p.length;
+    for(var i=0;i<n;i++){
+      var x=acc^i;
+      for(var j=0;j<L;j++){x=OPS[p[j].n].js(x,p[j].k)}   /* interpreted: walks the op list every iteration */
+      acc=x;
+    }
+    return acc;
+  }
+
+  $("run").onclick=async function(){
+    var btn=$("run");btn.disabled=true;$("msg").textContent="Running…";$("res").replaceChildren();
+    await new Promise(function(r){setTimeout(r,30)});
+    try{
+      var n=parseInt($("iters").value,10), small=Math.min(n,2000000);
+      var m=await WebAssembly.instantiate(mod.bytes);
+      var run=m.instance.exports.run;
+      var chk=run(small,12345)|0, ref=jsRun(pipe,small,12345)|0;
+      var t0=performance.now();var out=run(n,12345)|0;var tw=performance.now()-t0;
+      var t1=performance.now();jsRun(pipe,small,12345);var tj=performance.now()-t1;
+      var nsW=tw*1e6/n, nsJ=tj*1e6/small;
+      var mx=Math.max(nsW,nsJ);
+      function bar(lbl,ns,cls){
+        var d=document.createElement("div");d.className="bar "+cls;
+        var l=document.createElement("div");l.textContent=lbl;
+        var r=document.createElement("div");var i=document.createElement("i");i.style.width=Math.max(1,ns/mx*100)+"%";
+        var t=document.createElement("span");t.textContent=ns.toFixed(2)+" ns/iter";
+        r.append(i,t);d.append(l,r);return d;
+      }
+      $("res").append(bar("Wasm binary",nsW,"b1"),bar("JS interpreter",nsJ,"b2"));
+      $("msg").textContent=(ref===chk?"Results match. ":"MISMATCH. ")+(nsJ/nsW).toFixed(1)+"× faster · "+n.toLocaleString()+" iterations in "+tw.toFixed(0)+" ms · result "+out;
+    }catch(e){
+      $("msg").textContent="This view blocks WebAssembly, so the binary can't run here. The bytes above are still valid.";
+    }
+    btn.disabled=false;
+  };
+
+  var ideas=[];try{ideas=JSON.parse(localStorage.getItem("bf-ideas")||"[]")}catch(e){}
+  function saveI(){try{localStorage.setItem("bf-ideas",JSON.stringify(ideas))}catch(e){}}
+  function drawI(){var ul=$("ideas");ul.replaceChildren();ideas.forEach(function(t,i){var li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");s.textContent=t;b.textContent="×";b.setAttribute("aria-label","Remove idea");b.onclick=function(){ideas.splice(i,1);saveI();drawI()};li.append(s,b);ul.append(li)})}
+  function addI(){var v=$("ideaIn").value.trim();if(!v)return;ideas.push(v);$("ideaIn").value="";saveI();drawI()}
+  $("ideaAdd").onclick=addI;$("ideaIn").addEventListener("keydown",function(e){if(e.key==="Enter")addI()});
+  drawI();render();
+})();
+</script>
+</body>
+</html>

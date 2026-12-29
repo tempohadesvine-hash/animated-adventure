@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Burger Till Trainer</title>
+<meta name="description" content="Practice a fast-food till: ring up the order, take cash and work out the change, with Canadian tax and nickel rounding.">
+<style>html:not(.owner) .own{display:none!important}[hidden]{display:none!important}body{margin:0}</style>
+<script>/* owner-only idea queue: open the page with #owner once to show it */
+{let o=location.hash==='#owner';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}document.documentElement.classList.toggle('owner',o)}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@500;600&display=swap">
+<style>
+/* Layout: practice order banner, menu key grid, receipt ticket, tender row. Demo register with a made-up brand. */
+:root{--bg:#eceff2;--panel:#fff;--fg:#14181d;--muted:#5d6672;--line:#d3d9e0;--accent:#1f6fd6;--accent-fg:#fff;--good:#1c8a4b;--bad:#c6322c;--key:#f6f8fa;
+--display:"Chakra Petch",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1014;--panel:#161b21;--fg:#eaeef3;--muted:#8d97a4;--line:#27303a;--accent:#5aa2ff;--accent-fg:#06121f;--good:#4cd38a;--bad:#ff6d66;--key:#1d242c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1014;--panel:#161b21;--fg:#eaeef3;--muted:#8d97a4;--line:#27303a;--accent:#5aa2ff;--accent-fg:#06121f;--good:#4cd38a;--bad:#ff6d66;--key:#1d242c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 var(--body);padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font:700 20px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;margin:0}
+h2{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.order{font:500 14px var(--mono);line-height:1.6}
+.keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.keys button{min-height:56px;text-align:left;padding:8px 12px}
+.keys small{display:block;color:var(--muted);font:500 12px var(--mono)}
+button{font:600 14px var(--body);border:1px solid var(--line);background:var(--key);color:var(--fg);border-radius:8px;cursor:pointer;padding:0 12px;min-height:44px}
+button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+button:disabled{opacity:.45}
+.tk{font:500 14px var(--mono);display:flex;flex-direction:column;gap:6px;min-height:40px}
+.tk .r{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tk .r span:first-child{min-width:0;overflow-wrap:anywhere}
+.tk .x{border:0;background:none;color:var(--muted);min-height:32px;min-width:32px;padding:0;font-size:18px}
+.sum{font:500 14px var(--mono);display:grid;grid-template-columns:1fr auto;gap:4px;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.sum b{font-size:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{width:120px;font:500 16px var(--mono);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--fg)}
+select{font:500 15px var(--body);min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--fg);max-width:100%}
+.fb{font:600 14px var(--body);margin-top:8px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.idea{display:flex;gap:8px;margin-top:10px}
+.idea input{flex:1;min-width:0;font:14px var(--body);padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--fg)}
+ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+ul li{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
+ul li button{border:0;background:none;color:var(--muted);font-size:18px;min-width:32px;min-height:32px;padding:0}
+details summary{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Burger Till Trainer</h1>
+
+  <section>
+    <h2>Customer order</h2>
+    <div class="order" id="cust"></div>
+    <div class="row" style="margin-top:8px"><button id="next">New customer</button></div>
+  </section>
+
+  <section>
+    <h2>Menu</h2>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <section>
+    <h2>Ticket</h2>
+    <div class="tk" id="tk"></div>
+    <div class="sum">
+      <span>Subtotal</span><span id="sub">$0.00</span>
+      <span id="taxL">HST 14%</span><span id="tax">$0.00</span>
+      <span>Total</span><b id="tot">$0.00</b>
+      <span>Cash total, nearest 5¢</span><span id="rnd">$0.00</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="clr">Void order</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Payment</h2>
+    <div class="row"><button class="pri" id="charge">Charge customer</button></div>
+    <form id="cashF" hidden>
+      <p class="order" id="hand" style="margin:0 0 8px"></p>
+      <div class="row"><input id="chg" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Change to give back"><button class="pri" id="give">Give change</button></div>
+    </form>
+    <div class="fb" id="fb" role="status"></div>
+  </section>
+
+  <section>
+    <h2>Your shift</h2>
+    <div class="sum" style="border:0;margin:0;padding:0"><span>Customers served</span><span id="s1"></span><span>Change right first try</span><span id="s2"></span><span>Best streak</span><span id="s3"></span><span>Average time</span><span id="s4"></span></div>
+    <div class="row" style="margin-top:10px"><label for="prov">Tax</label><select id="prov"></select></div>
+    <p style="color:var(--muted);font-size:13px;margin:8px 0 0">One flat rate for practice. Real tills have exceptions for some foods and small orders.</p>
+  </section>
+
+  <section class="own">
+    <details>
+      <summary>Idea queue</summary>
+      <div class="idea"><input id="ideaIn" placeholder="Add an idea" aria-label="Add an idea"><button id="ideaAdd">Add</button></div>
+      <ul id="ideas"></ul>
+    </details>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var menu=[
+    {n:"Bullfrog Burger",p:8.99},{n:"Tadpole Slider",p:3.99},
+    {n:"Crisp Chicken",p:7.99},{n:"Swamp Fries",p:3.49},
+    {n:"Lily Shake",p:4.49},{n:"Pond Cola",p:2.29}
+  ];
+  var TAX=[["Nova Scotia, HST",14],["NB, NL or PEI, HST",15],["Ontario, HST",13],["Alberta, GST",5],["No tax",0]];
+  var D={n:0,ok:0,streak:0,best:0,ms:0,prov:0};try{Object.assign(D,JSON.parse(localStorage.getItem("bt-shift")||"{}"))}catch(e){}
+  if(!TAX[D.prov])D.prov=0;
+  function saveD(){try{localStorage.setItem("bt-shift",JSON.stringify(D))}catch(e){}}
+  var tk={},want=null,paid=0,first=true,t0=0;
+  function m(c){return "$"+(c/100).toFixed(2)}
+  function cents(v){return Math.round(v*100)}
+  function rnd(n){return Math.floor(Math.random()*n)}
+  function totals(){
+    var s=0;Object.keys(tk).forEach(function(i){s+=cents(menu[i].p)*tk[i]});
+    var tax=Math.round(s*TAX[D.prov][1]/100),t=s+tax;return {s:s,tax:tax,t:t,cash:Math.round(t/5)*5};
+  }
+  function say(t,good){$("fb").className="fb "+(good?"good":"bad");$("fb").textContent=t}
+  function draw(){
+    var box=$("tk"),ks=Object.keys(tk);box.replaceChildren();
+    box.style.color=ks.length?"":"var(--muted)";if(!ks.length)box.textContent="No items yet. Tap the menu keys.";
+    ks.forEach(function(i){
+      var r=document.createElement("div"),a=document.createElement("span"),b=document.createElement("span"),x=document.createElement("button"),rt=document.createElement("span");
+      r.className="r";a.textContent=tk[i]+" × "+menu[i].n;b.textContent=m(cents(menu[i].p)*tk[i]);
+      x.className="x";x.textContent="×";x.disabled=!!paid;x.setAttribute("aria-label","Remove one "+menu[i].n);
+      x.onclick=function(){tk[i]--;if(tk[i]<=0)delete tk[i];draw()};
+      rt.style.cssText="display:flex;align-items:center";rt.append(b,x);r.append(a,rt);box.append(r);
+    });
+    var t=totals();$("sub").textContent=m(t.s);$("tax").textContent=m(t.tax);$("tot").textContent=m(t.t);$("rnd").textContent=m(t.cash);
+    $("taxL").textContent=(D.prov===3?"GST ":"HST ")+TAX[D.prov][1]+"%";
+    $("s1").textContent=D.n;$("s2").textContent=D.n?Math.round(100*D.ok/D.n)+"%":"–";$("s3").textContent=D.best;$("s4").textContent=D.n?Math.round(D.ms/D.n/1000)+" s":"–";
+    keys.querySelectorAll("button").forEach(function(b){b.disabled=!!paid||!want});
+    $("clr").disabled=!!paid;$("prov").disabled=!!paid;$("charge").parentNode.hidden=!!paid||!want;$("cashF").hidden=!paid;
+  }
+  var keys=$("keys");
+  menu.forEach(function(it,i){
+    var b=document.createElement("button"),s=document.createElement("small");b.textContent=it.n;s.textContent=m(cents(it.p));b.append(s);
+    b.onclick=function(){tk[i]=(tk[i]||0)+1;$("fb").textContent="";draw()};keys.append(b);
+  });
+  TAX.forEach(function(p,i){var o=document.createElement("option");o.value=i;o.textContent=p[0]+" "+p[1]+"%";$("prov").append(o)});
+  $("prov").value=D.prov;$("prov").onchange=function(){D.prov=+$("prov").value;saveD();draw()};
+  function newCust(){
+    if(want&&!first){D.n++;D.ms+=Math.min(3e5,Date.now()-t0);D.streak=0;saveD()} /* walking away from a mistake still counts */
+    want={};var lines=1+rnd(3);
+    for(var k=0;k<lines;k++){var i=rnd(menu.length);want[i]=(want[i]||0)+1+rnd(2)}
+    $("cust").replaceChildren();Object.keys(want).forEach(function(i){var d=document.createElement("div");d.textContent=want[i]+" × "+menu[i].n;$("cust").append(d)});
+    tk={};paid=0;first=true;t0=Date.now();$("fb").textContent="";$("chg").value="";draw();
+  }
+  /* what a customer might hand over: next bill up, or bills plus the exact coins */
+  function hand(c){var up=[500,1000,2000,5000,10000].filter(function(b){return b>=c});var a=[Math.ceil(c/500)*500,Math.ceil(c/1000)*1000,Math.ceil(c/2000)*2000];if(up.length)a.push(up[0]);
+    if(c%100)a.push(Math.ceil(c/1000)*1000+c%100);return a[rnd(a.length)]}
+  $("next").onclick=newCust;
+  $("clr").onclick=function(){tk={};$("fb").textContent="";draw()};
+  $("charge").onclick=function(){
+    if(!Object.keys(tk).length){say("Ticket is empty.");return}
+    var a=Object.keys(want),b=Object.keys(tk);
+    if(a.length!==b.length||!a.every(function(i){return tk[i]===want[i]})){first=false;say("Ticket does not match the order. Check it again.");return}
+    var c=totals().cash;paid=hand(c);$("fb").textContent="";$("hand").textContent="Cash total "+m(c)+". Customer hands you "+m(paid)+". How much change?";draw();$("chg").focus();
+  };
+  $("cashF").onsubmit=function(e){
+    e.preventDefault();var v=$("chg").value.replace(/[$\s]/g,"").replace(",",".");if(!/^(\d+\.?\d*|\.\d+)$/.test(v)){say("Type the change as dollars, like 3.45.");return}
+    var due=paid-totals().cash,got=cents(parseFloat(v));
+    if(got!==due){first=false;say(got>due?"Too much. You'd be short "+m(got-due)+". Count up from the total.":"Too little by "+m(due-got)+". Try again.");return}
+    D.n++;D.ms+=Math.min(3e5,Date.now()-t0);if(first){D.ok++;D.streak++;D.best=Math.max(D.best,D.streak)}else D.streak=0;saveD();
+    want=null;paid=0;tk={};$("chg").value="";$("cust").textContent="Served. Tap New customer.";
+    say("Correct, "+m(due)+" back."+(D.streak>1?" "+D.streak+" in a row.":""),true);draw();$("next").focus();
+  };
+
+  var ideas=[];try{ideas=JSON.parse(localStorage.getItem("bt-ideas")||"[]")}catch(e){}
+  function saveI(){try{localStorage.setItem("bt-ideas",JSON.stringify(ideas))}catch(e){}}
+  function drawI(){var ul=$("ideas");ul.replaceChildren();ideas.forEach(function(t,i){var li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");s.textContent=t;b.textContent="×";b.setAttribute("aria-label","Remove idea");b.onclick=function(){ideas.splice(i,1);saveI();drawI()};li.append(s,b);ul.append(li)})}
+  function addI(){var v=$("ideaIn").value.trim();if(!v)return;ideas.push(v);$("ideaIn").value="";saveI();drawI()}
+  $("ideaAdd").onclick=addI;$("ideaIn").addEventListener("keydown",function(e){if(e.key==="Enter")addI()});
+  drawI();newCust();
+})();
+</script>
+</body>
+</html>
