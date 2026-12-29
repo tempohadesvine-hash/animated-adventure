@@ -42,4 +42,4 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk hushfield-test.apk
           gh release view hushfield-test >/dev/null 2>&1 || gh release create hushfield-test --prerelease --title 'Hushfield test app' --notes 'Test build for Android 8 and up, not the Google Play version. Uninstall the old one first if an update will not install.'
-          gh release upload hushfield-test hushfield-test.apk --clobber
+          gh release upload hushfield-test hushfield-test.apk shots/2-live.png --clobber

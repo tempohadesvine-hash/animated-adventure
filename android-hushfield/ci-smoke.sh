@@ -26,11 +26,4 @@ adb shell am start -n $PKG/com.mooretech.hushfield.MainActivity
 sleep 3; tap 'START LISTENING' look
 adb exec-out screencap -p > shots/3-back.png
 ! adb logcat -d | grep -A5 'FATAL EXCEPTION'
-for f in shots/*.png; do python3 - "$f" <<'PY'
-import sys,base64,subprocess
-subprocess.run(['convert',sys.argv[1],'-resize','360x','-quality','60','/tmp/s.jpg'],check=False)
-try: print('SHOT',sys.argv[1],base64.b64encode(open('/tmp/s.jpg','rb').read()).decode())
-except OSError: print('no convert')
-PY
-done
 echo SMOKE-OK
