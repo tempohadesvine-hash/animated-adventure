@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Hushfield Android helper: ./hushfield build | install | key | release | logs   (needs Java 17+ and the Android SDK)
+set -euo pipefail
+cd "$(dirname "$0")"
+case "${1:-help}" in
+  build)   python3 sync.py; ./gradlew assembleDebug; ls app/build/outputs/apk/debug/*.apk ;;
+  install) python3 sync.py; ./gradlew installDebug ;;
+  key)
+    [ ! -e hushfield-upload.jks ] || { echo "hushfield-upload.jks already exists, not replacing it."; exit 1; }
+    read -rsp "New key password (6+ characters): " pw; echo
+    keytool -genkeypair -keystore hushfield-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Hushfield" -storepass "$pw"
+    printf 'storeFile=hushfield-upload.jks\nkeyAlias=upload\nstorePassword=%s\n' "$pw" > keystore.properties
+    echo "Back up hushfield-upload.jks and its password. Never commit them." ;;
+  release)
+    [ -f keystore.properties ] || { echo "Run ./hushfield key first."; exit 1; }
+    python3 sync.py; ./gradlew bundleRelease; ls app/build/outputs/bundle/release/*.aab ;;
+  logs)    adb logcat --pid="$(adb shell pidof com.mooretech.hushfield.test)" ;;
+  *) sed -n 2p "$0" ;;
+esac

@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+def keyFile = rootProject.file('keystore.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'com.mooretech.hushfield'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.mooretech.hushfield'   // permanent after the first Play upload
+        minSdk 26
+        targetSdk 36
+        versionCode 1                             // add 1 for every upload
+        versionName '1.0'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile rootProject.file(key['storeFile'])
+            storePassword key['storePassword']
+            keyAlias key['keyAlias']
+            keyPassword key['storePassword']
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
+        release { if (keyFile.exists()) signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

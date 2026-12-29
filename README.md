@@ -6,7 +6,7 @@ Small phone-first apps and services from Halifax, NS. **Portfolio page:** https:
 |---|---|---|---|
 | HireCall | AI phone line for job seekers | Live | [site](https://hirecall.netlify.app) · [`hirecall/`](hirecall) |
 | Menagerie Poker | Animal-suit poker study companion | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/poker.html) · [`menagerie-poker/`](menagerie-poker) |
-| Hushfield | Cancels hum, masks noise | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/hushfield.html) |
+| Hushfield | Cancels hum, masks noise | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/hushfield.html) · [Android app](android-hushfield) |
 | Recap Deck | Notes into recap flashcards | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/deck.html) |
 | Burger Till Trainer | Cash register practice with Canadian tax | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/burger-till.html) |
 | Binary Forge | Build and benchmark a WebAssembly binary | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/binary-forge.html) |
@@ -48,7 +48,7 @@ Includes a live 20 Hz – 8 kHz spectrum, a reduction readout in dB, a screen wa
 
 ## Limits
 
-Browser audio adds 20–50 ms of latency, so true cancellation only works on steady, low-pitched sound. Voices and sudden noises get masked instead. A native Android build (Oboe) is the next step for lower latency.
+Browser audio adds 20–50 ms of latency, so true cancellation only works on steady, low-pitched sound. Voices and sudden noises get masked instead. The Android app in `android-hushfield/` has the same limits. A native audio engine (Oboe) is the next step for lower latency.
 
 ---
 

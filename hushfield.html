@@ -133,6 +133,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   </section>
 
   <p class="note"><strong>Use wired headphones.</strong> Phones can't cancel sound in open air; the anti-signal only works right at your ear. Hum Lock beats steady drones (fridge, fan, engine, 60 Hz hum). Voices and bangs need Mask.</p>
+  <p class="note"><strong>Start with the volume low.</strong> This is not hearing protection. Without headphones, the sound can feed back into the mic.</p>
+  <p class="note">Privacy: the mic is processed live on this device. Nothing is recorded, saved or sent.</p>
 </main>
 
 <button id="ideaToggle">Ideas (<span id="ideaCount">0</span>)</button>
@@ -152,6 +154,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 
 <script>
 const $=id=>document.getElementById(id);
+const APP=location.hostname==='appassets.androidplatform.net'; /* running inside the Android app */
 let ctx,mic,an,buf,micSrc,out,running=false,mode='lock',wake=null;
 let oscs=[],lockBus,invBus,maskBus,noiseSrc,noiseType='brown';
 let baseline=null,autoOn=false,autoTimer=null;
@@ -398,9 +401,9 @@ document.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('in
 }));
 $('power').onclick=()=>running?stop():start().catch(e=>{
   const why=!window.isSecureContext||!navigator.mediaDevices?'Needs https:// — open it from your GitHub Pages link in Chrome, not a preview or file viewer.'
-    :e.name==='NotAllowedError'?'Mic blocked. In Chrome: tap the icon left of the address › Permissions › Microphone › Allow, then reload. Also check Android Settings › Apps › Chrome › Permissions › Microphone.'
+    :e.name==='NotAllowedError'?APP?'Mic blocked. Open Android Settings › Apps › Hushfield › Permissions › Microphone and allow it, then tap Start again.':'Mic blocked. In Chrome: tap the icon left of the address › Permissions › Microphone › Allow, then reload. Also check Android Settings › Apps › Chrome › Permissions › Microphone.'
     :e.name==='NotFoundError'?'No microphone found.':e.name==='NotReadableError'?'Another app is using the mic. Close it and try again.':e.name+': '+e.message;
-  $('state').textContent='mic error';$('detect').classList.remove('on');$('detectTxt').textContent=why;console.error(e)});
+  try{ctx?.close()}catch(x){}$('state').textContent='mic error';$('detect').classList.remove('on');$('detectTxt').textContent=why;console.error(e)});
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.querySelectorAll('[data-noise]').forEach(b=>b.onclick=()=>{noiseType=b.dataset.noise;document.querySelectorAll('[data-noise]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(running)buildMask()});
 $('grab').onclick=()=>{if(!running)return;autoMode=false;current=null;paintModes();const pk=loudest();$('freq').value=pk.f.toFixed(1);sync();applyPhase();baseline=null};
@@ -430,6 +433,7 @@ $('ideaIn').onkeydown=e=>{if(e.key==='Enter')$('ideaAdd').click()};
 $('ideaToggle').onclick=()=>{$('ideas').hidden=false;$('ideaToggle').hidden=true};
 $('ideaClose').onclick=()=>{$('ideas').hidden=true;$('ideaToggle').hidden=false};
 renderIdeas();
+if(APP&&location.hash!=='#owner')$('ideaToggle').hidden=true; /* store build hides the queue, test build shows it */
 </script>
 </body>
 </html>
