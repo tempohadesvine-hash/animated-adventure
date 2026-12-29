@@ -24,6 +24,7 @@
   --bg:#eef3f4; --panel:#ffffff; --line:#cfdcdf; --fg:#13201f; --muted:#56696f;
   --accent:#0f8f84; --anti:#c06a14; --warn:#c23a44; color-scheme:light}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);
   padding:max(14px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
@@ -296,7 +297,7 @@ function draw(){
   smLvl=.9*smLvl+.1*(10*Math.log10(s+1e-12));$('lvl').textContent=smLvl.toFixed(0);
   const target=mode==='lock'?magAt(+$('freq').value):smLvl;
   if(baseline===null)baseline=target;
-  $('cut').textContent=(baseline-target).toFixed(1);
+  $('cut').textContent=mode==='mask'?'—':(baseline-target).toFixed(1); /* masking adds sound, it reduces nothing */
   if(mode==='mask'){const fol=+$('follow').value,lvl=+$('mgain').value*(1-fol+fol*Math.min(1,Math.max(0,(smLvl+70)/40)));maskBus.lvl.gain.setTargetAtTime(lvl,ctx.currentTime,.3)}
   requestAnimationFrame(draw);
 }
