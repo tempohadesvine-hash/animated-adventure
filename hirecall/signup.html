@@ -24,9 +24,8 @@
   <p class="lead">Takes about three minutes. We reply within one business day and start calling.</p>
 </section>
 <section style="padding-top:0">
-<form class="grid" id="signup" name="signup" method="POST" action="thanks.html" data-netlify="true" netlify-honeypot="company" enctype="multipart/form-data" novalidate>
-  <input type="hidden" name="form-name" value="signup">
-  <p hidden><label>Leave this empty <input name="company"></label></p>
+<form class="grid" id="signup" name="signup" method="POST" action="thanks.html" novalidate>
+    <p hidden><label>Leave this empty <input name="company"></label></p>
   <div class="row2">
     <label for="name"><b>Full name</b><input id="name" name="name" autocomplete="name" required></label>
     <label for="email"><b>Email</b><input id="email" name="email" type="email" autocomplete="email" required></label>
@@ -41,7 +40,7 @@
     <label for="plan"><b>Sprint</b><select id="plan" name="plan" required><option value="starter">Starter — $49, 40 calls, 7 days</option><option value="full">Full — $99, 100 calls, 14 days</option></select></label>
   </div>
   <label for="experience"><b>Your best experience in two lines</b><textarea id="experience" name="experience" placeholder="e.g. 3 years bartending at a busy pub; Smart Serve; can open and close."></textarea></label>
-  <label for="resume"><b>Resume</b> (PDF or Word, under 8 MB)<input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx"></label>
+  <p class="note">Your email app opens with these details filled in. Attach your resume there and press Send.</p>
   <label class="check" for="consent"><input id="consent" name="consent" type="checkbox" value="yes" required><span>I allow HireCall to call employers on my behalf, share my resume and contact details with them, and I agree to the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</span></label>
   <p class="err" id="err" role="alert"></p>
   <div class="btns"><button class="btn primary" type="submit">Send and start my sprint</button></div>
@@ -55,13 +54,16 @@
   const p=new URLSearchParams(location.search).get('plan'); if(p==='full'||p==='starter') f.plan.value=p;
   f.addEventListener('submit',e=>{
     const bad=[...f.querySelectorAll('[required]')].find(el=>el.type==='checkbox'?!el.checked:!el.value.trim());
-    const file=f.resume.files[0];
     let msg='';
     if(bad) msg=bad.type==='checkbox'?'Please tick the consent box so we can call for you.':'Please fill in: '+(bad.closest('label')?.querySelector('b')?.textContent||'all fields')+'.';
     else if(!/^\S+@\S+\.\S+$/.test(f.email.value)) msg='That email looks off. Check it and try again.';
     else if(f.phone.value.replace(/\D/g,'').length<10) msg='Enter a 10-digit phone number.';
-    else if(file&&file.size>8e6) msg='Resume is over 8 MB. Save it smaller or email it instead.';
-    if(msg){e.preventDefault(); err.textContent=msg; bad&&bad.focus();}
+    e.preventDefault();
+    if(msg){err.textContent=msg; bad&&bad.focus(); return;}
+    if(f.company.value) return;
+    const v=k=>f[k].value.trim(), body=['Name: '+v('name'),'Email: '+v('email'),'Phone: '+v('phone'),'Area: '+v('area'),'Roles: '+v('roles'),'Availability: '+v('availability'),'Sprint: '+f.plan.options[f.plan.selectedIndex].text,'Experience: '+v('experience'),'Consent: yes','','(Resume attached)'].join('\n');
+    location.href='mailto:tempohadesvine@gmail.com?subject='+encodeURIComponent('HireCall sprint - '+v('name'))+'&body='+encodeURIComponent(body);
+    setTimeout(()=>location.href='thanks.html',1500);
   });
 })();
 </script>

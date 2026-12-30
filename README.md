@@ -76,7 +76,7 @@ Animal-coded poker companion (Cats=Clubs, Dogs=Diamonds, Hogs=Hearts, Snakes=Spa
 
 # HireCall site
 
-`hirecall/` — full site for hirecall.netlify.app: home, pricing, signup (Netlify form with resume upload), thanks, privacy, terms, 404. Drag the folder's contents onto Netlify to update the live site, then enable Forms → form detection.
+`hirecall/` — full site for hirecall.netlify.app: home, pricing, signup (Netlify form with resume upload), thanks, privacy, terms, 404. Google Cloud: open Cloud Shell, clone this repo, then run `hirecall/gcp-deploy.sh` to publish it on Firebase Hosting at project-d36a4e41-cb82-458c-9e2.web.app (`preview` and `status` subcommands too). The signup form now opens the visitor's email app instead of using Netlify Forms.
 
 ---
 
