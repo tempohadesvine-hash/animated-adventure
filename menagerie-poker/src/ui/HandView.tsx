@@ -83,7 +83,7 @@ export function HandView({ hole, setHole, spot, setSpot, onOpenMatrix }: {
                 {action && <Tile action={action} size={32} />}<span>{unavailable ? '—' : action ?? '…'}</span>
               </div>
             </div>
-            <Btn onClick={onOpenMatrix} disabled={!label}>See in matrix</Btn>
+            <Btn onClick={onOpenMatrix} disabled={!label}>See on the map</Btn>
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-dim">{unavailable ?? 'Illustrative thresholds over the Chen score — a teaching aid, not a solver result.'}</p>
         </Panel>

@@ -11,12 +11,14 @@ beforeEach(() => { localStorage.clear(); });
 describe('app UI', () => {
   it('renders the hand view with the animal suit legend', () => {
     renderApp();
+    fireEvent.click(screen.getAllByText('Hand')[0]);
     expect(screen.getAllByText(/Cat=C/).length).toBeGreaterThan(0);
     expect(screen.getByText('PACK SAYS')).toBeInTheDocument();
   });
 
   it('picks hole cards from the grid and shows a recommendation', () => {
     renderApp();
+    fireEvent.click(screen.getAllByText('Hand')[0]);
     fireEvent.click(screen.getAllByText('Clear')[0]);
     const picker = screen.getByLabelText('Hole card picker');
     fireEvent.click(within(picker).getByLabelText('A of Spades (Snake)'));
@@ -27,25 +29,40 @@ describe('app UI', () => {
 
   it('shows an honest message for unmodelled spots', () => {
     renderApp();
+    fireEvent.click(screen.getAllByText('Hand')[0]);
     fireEvent.click(screen.getAllByRole('radio', { name: 'BB' })[0]);
     expect(screen.getByText(/BB never opens/)).toBeInTheDocument();
   });
 
   it('renders all 169 matrix cells', () => {
     renderApp();
-    fireEvent.click(screen.getAllByText('Matrix')[0]);
+    fireEvent.click(screen.getAllByText('Map')[0]);
     expect(screen.getAllByRole('gridcell')).toHaveLength(169);
   });
 
   it('names every map tile in words', () => {
     renderApp();
-    fireEvent.click(screen.getAllByText('Matrix')[0]);
+    fireEvent.click(screen.getAllByText('Map')[0]);
     expect(screen.getByRole('gridcell', { name: 'AA: Raise' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('gridcell', { name: '72o: Fold' }));
     expect(screen.getByText(/72o, blocked/)).toBeInTheDocument();
     expect(within(screen.getByLabelText('What each tile means')).getByText('Raise')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Chen score' }));
     expect(screen.getByText('AKs', { selector: 'button' })).toBeInTheDocument();
+  });
+
+  it('asks for a guess after the flop, then shows the maths', () => {
+    renderApp();
+    fireEvent.click(screen.getAllByText('Flop')[0]);
+    expect(screen.queryByText('Your chance to win')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Call' }));
+    expect(screen.getByText('Your chance to win')).toBeInTheDocument();
+    expect(screen.getByText(/Price: 2 ÷ \(6 \+ 2\)/)).toHaveTextContent('25%');
+    fireEvent.change(screen.getByLabelText('To call'), { target: { value: '0' } });
+    expect(screen.queryByText('Your chance to win')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Check' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fold' })).toBeNull();
+    expect(screen.getByText(/only if everyone at the table agrees/)).toBeInTheDocument();
   });
 
   it('draws complete 8×8 tiles', () => {

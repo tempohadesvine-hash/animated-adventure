@@ -2,6 +2,7 @@ import { Component, useState, type ReactNode } from 'react';
 import { ANIMAL_SUITS, SUITS, type Card, handLabel } from './poker/cards';
 import { useStore } from './state/store';
 import { AnimalIcon, WanderLayer } from './ui/Animals';
+import { FlopView } from './ui/FlopView';
 import { HandView } from './ui/HandView';
 import { MatrixView, type Spot } from './ui/MatrixView';
 import { ProfilesView } from './ui/ProfilesView';
@@ -11,8 +12,9 @@ import { WatchView } from './ui/WatchView';
 import { IdeaQueue } from './ui/IdeaQueue';
 
 const TABS = [
+  { id: 'matrix', label: 'Map', glyph: '▦' },
+  { id: 'flop', label: 'Flop', glyph: '♣' },
   { id: 'hand', label: 'Hand', glyph: '◇' },
-  { id: 'matrix', label: 'Matrix', glyph: '▦' },
   { id: 'players', label: 'Players', glyph: '◎' },
   { id: 'practice', label: 'Practice', glyph: '▶' },
   { id: 'history', label: 'History', glyph: '≡' },
@@ -36,7 +38,7 @@ class Boundary extends Component<{ children: ReactNode }, { err: Error | null }>
 
 export default function App() {
   const { s, d } = useStore();
-  const [tab, setTab] = useState<Tab>('hand');
+  const [tab, setTab] = useState<Tab>('matrix');
   const [hole, setHole] = useState<Card[]>([{ rank: 'A', suit: 'h' }, { rank: 'Q', suit: 'h' }]);
   const [spot, setSpot] = useState<Spot>({ pos: 'CO', stack: 100, scenario: 'RFI' });
   const label = hole.length === 2 ? handLabel(hole[0], hole[1]) : undefined;
@@ -79,6 +81,7 @@ export default function App() {
           <div className="fade-up">
             {tab === 'hand' && <HandView hole={hole} setHole={setHole} spot={spot} setSpot={setSpot} onOpenMatrix={() => setTab('matrix')} />}
             {tab === 'matrix' && <MatrixView spot={spot} setSpot={setSpot} highlight={label} />}
+            {tab === 'flop' && <FlopView hole={hole} setHole={setHole} />}
             {tab === 'players' && <ProfilesView />}
             {tab === 'practice' && <PracticeView />}
             {tab === 'history' && <HistoryView />}
@@ -90,7 +93,7 @@ export default function App() {
         </p>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-panel/95 backdrop-blur md:hidden" aria-label="Sections">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-line bg-panel/95 backdrop-blur md:hidden" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}
             className={`flex flex-col items-center gap-0.5 py-2 font-mono text-[9px] ${tab === t.id ? 'text-acc' : 'text-dim'}`}>

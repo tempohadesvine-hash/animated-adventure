@@ -71,7 +71,7 @@ export function MatrixView({ spot, setSpot, highlight }: { spot: Spot; setSpot: 
 
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <Panel title="Starting-hand matrix · 169" right={<StatusBadge status={mode === 'equity' ? 'computed' : mode === 'chen' ? 'approximation' : ACTIVE_PACK.status} />}>
+      <Panel title="Before the flop · what to do with each hand" right={<StatusBadge status={mode === 'equity' ? 'computed' : mode === 'chen' ? 'approximation' : ACTIVE_PACK.status} />}>
         <div className="mb-3 grid gap-2">
           <SpotSelectors spot={spot} setSpot={setSpot} />
           <Seg label="View" value={mode} onChange={setMode} options={[
