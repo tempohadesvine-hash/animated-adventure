@@ -8,6 +8,9 @@ tap() { # tap the centre of the first node whose text matches $1
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
     adb shell cat /sdcard/u.xml > u.xml || true
     xy=$(python3 -c "import re,sys;m=re.search(r'text=\"('+sys.argv[1]+r')\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2) if m else None" "$1" || true)
+    if grep -q "isn't responding" u.xml && grep -q 'text="Wait"' u.xml; then # the emulator's own launcher froze: dismiss its popup
+      adb shell input tap $(python3 -c "import re;m=re.search(r'text=\"Wait\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',open('u.xml').read());print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2)"); sleep 2; continue
+    fi
     if [ -n "$xy" ]; then if [ "${2:-}" != look ]; then adb shell input tap $xy; fi; return 0; fi
     sleep 2
   done
