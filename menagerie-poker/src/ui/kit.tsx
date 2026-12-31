@@ -3,13 +3,15 @@ import { ANIMAL_SUITS, type Card } from '../poker/cards';
 import { STATUS_INFO, type DataStatus } from '../data/strategy';
 import { tileUrl, type TileKey } from './tiles';
 import { AnimalIcon, SUIT_COLOR } from './Animals';
+import { useT } from '../i18n';
 
-export function Panel({ title, right, children, className = '' }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) {
+export function Panel({ title, vars, right, children, className = '' }: { title?: string; vars?: Record<string, string>; right?: ReactNode; children: ReactNode; className?: string }) {
+  const t = useT();
   return (
     <section className={`rounded-md border border-line bg-panel ${className}`}>
       {title && (
         <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-          <h2 className="font-mono text-[11px] tracking-[0.14em] text-dim uppercase">{title}</h2>
+          <h2 className="font-mono text-[11px] tracking-[0.14em] text-dim uppercase">{t(title, vars)}</h2>
           {right}
         </header>
       )}
@@ -21,8 +23,9 @@ export function Panel({ title, right, children, className = '' }: { title?: stri
 export function Seg<T extends string | number>({ value, options, onChange, label }: {
   value: T; options: { v: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void; label: string;
 }) {
+  const t = useT();
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-px overflow-hidden rounded border border-line bg-line">
+    <div role="radiogroup" aria-label={t(label)} className="flex flex-wrap gap-px overflow-hidden rounded border border-line bg-line">
       {options.map((o) => (
         <button
           key={String(o.v)}
@@ -34,7 +37,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
             o.v === value ? 'bg-panel2 text-fg' : 'bg-panel text-dim hover:text-fg'
           }`}
         >
-          {o.label}
+          {/[a-z]{3}/i.test(o.label) && !/^(UTG|BTN)$|\d/.test(o.label) ? t(o.label) : o.label}
         </button>
       ))}
     </div>
@@ -42,10 +45,11 @@ export function Seg<T extends string | number>({ value, options, onChange, label
 }
 
 export function StatusBadge({ status }: { status: DataStatus }) {
+  const t = useT();
   const tone = status === 'verified' || status === 'computed' ? 'text-acc border-acc/40' : 'text-warn border-warn/40';
   return (
     <span title={STATUS_INFO[status].desc} className={`inline-block rounded-sm border px-1.5 py-px font-mono text-[9px] tracking-widest ${tone}`}>
-      {STATUS_INFO[status].label}
+      {t(STATUS_INFO[status].label)}
     </span>
   );
 }
@@ -71,6 +75,7 @@ export function CardChip({ card, size = 'md', onClick, dim }: { card: Card; size
 export function Btn({ children, onClick, tone = 'default', disabled, className = '', title }: {
   children: ReactNode; onClick?: () => void; tone?: 'default' | 'primary' | 'danger'; disabled?: boolean; className?: string; title?: string;
 }) {
+  const tr = useT();
   const t = {
     default: 'border-line text-fg hover:bg-panel2',
     primary: 'border-acc/50 text-acc hover:bg-acc/10',
@@ -78,7 +83,7 @@ export function Btn({ children, onClick, tone = 'default', disabled, className =
   }[tone];
   return (
     <button title={title} disabled={disabled} onClick={onClick} className={`rounded border px-3 py-1.5 font-mono text-[11px] tracking-wide transition-colors disabled:opacity-35 ${t} ${className}`}>
-      {children}
+      {typeof children === 'string' ? tr(children) : children}
     </button>
   );
 }

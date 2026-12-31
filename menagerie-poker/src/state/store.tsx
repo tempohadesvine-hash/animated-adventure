@@ -11,7 +11,7 @@ export interface HistoryItem {
   detail: string;
 }
 export interface Idea { id: string; text: string; zeroCost: boolean; done: boolean }
-export interface Settings { animals: boolean; haptics: boolean }
+export interface Settings { animals: boolean; haptics: boolean; lang: 'en' | 'fr' | 'es'; learned: string[]; greeted: boolean; emoji: boolean }
 
 export interface AppState {
   version: 1;
@@ -30,7 +30,7 @@ export const initialState = (): AppState => ({
   history: [],
   session: { entries: [], limit: { maxLoss: 20, currency: 'CA$' } },
   ideas: SAMPLE_IDEAS(),
-  settings: { animals: true, haptics: true },
+  settings: { animals: true, haptics: true, lang: 'en', learned: [], greeted: false, emoji: false },
 });
 
 export type Act =

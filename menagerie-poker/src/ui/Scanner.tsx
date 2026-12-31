@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Card, cardId, parseCard } from '../poker/cards';
+import { useT } from '../i18n';
 import { Btn } from './kit';
 
 type Sample = { json: (input: string, opts: object) => Promise<unknown>; limits: () => Promise<{ images?: unknown }> };
@@ -23,12 +24,13 @@ async function shrink(src: HTMLVideoElement | ImageBitmap, w: number, h: number)
 }
 
 export function Scanner({ onCards }: { onCards: (t: Target, c: Card[]) => void }) {
+  const t = useT();
   const [sample, setSample] = useState<Sample | null>(null);
   const [live, setLive] = useState<Target | null>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const video = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null), file = useRef<HTMLInputElement>(null), target = useRef<Target>('hand'), alive = useRef(true);
-  const stop = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; if (alive.current) setLive(null); };
+  const stop = () => { stream.current?.getTracks().forEach((x) => x.stop()); stream.current = null; if (alive.current) setLive(null); };
 
   useEffect(() => {
     alive.current = true;
@@ -38,30 +40,30 @@ export function Scanner({ onCards }: { onCards: (t: Target, c: Card[]) => void }
   }, []);
   useEffect(() => { if (live && video.current && stream.current) { video.current.srcObject = stream.current; void video.current.play().catch(() => {}); } }, [live]);
 
-  const open = async (t: Target) => {
-    target.current = t; setMsg('');
+  const open = async (side: Target) => {
+    target.current = side; setMsg('');
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
       if (!alive.current) { s.getTracks().forEach((x) => x.stop()); return; }
-      stream.current = s; setLive(t);
-    } catch { setMsg('The live camera is not available here. Use "Take or choose a photo" instead.'); }
+      stream.current = s; setLive(side);
+    } catch { setMsg(t('The live camera is not available here. Take or choose a photo instead.')); }
   };
   const read = async (photo: Blob) => {
-    setBusy(true); setMsg('Reading the cards…');
+    setBusy(true); setMsg(t('Reading the cards…'));
     try {
-      const t = target.current, cards = readCards(await sample!.json(PROMPT, { images: [photo], modelTier: 'default', cache: false })).slice(0, t === 'hand' ? 2 : 5);
+      const side = target.current, cards = readCards(await sample!.json(PROMPT, { images: [photo], modelTier: 'default', cache: false })).slice(0, side === 'hand' ? 2 : 5);
       if (!alive.current) return;
-      if (!cards.length) setMsg('I could not read any cards. Try again closer, with less glare.');
-      else { onCards(t, cards); setMsg(`Read ${cards.map(cardId).join(' ')}. Check them, and tap the grid to fix any mistake.`); }
+      if (!cards.length) setMsg(t('I could not read any cards. Try again closer, with less glare.'));
+      else { onCards(side, cards); setMsg(t('Read {c}. Check them, and tap the grid to fix any mistake.', { c: cards.map(cardId).join(' ') })); }
     } catch (e) {
       const code = (e as { code?: string }).code;
-      if (alive.current) setMsg(code === 'rate_limited' ? 'Too many scans for now. Wait a bit or tap the cards in.' : code === 'not_granted' ? 'Scanning needs your permission to ask Claude. You can still tap the cards in.' : 'The scan did not work. Try again or tap the cards in.');
+      if (alive.current) setMsg(t(code === 'rate_limited' ? 'Too many scans for now. Wait a bit or tap the cards in.' : code === 'not_granted' ? 'Scanning needs your permission to ask Claude. You can still tap the cards in.' : 'The scan did not work. Try again or tap the cards in.'));
     } finally { if (alive.current) setBusy(false); }
   };
   const snap = async () => { const v = video.current; if (!v?.videoWidth) return; const p = await shrink(v, v.videoWidth, v.videoHeight); stop(); await read(p); };
-  const chosen = async (f?: File) => { if (!f) return; try { const b = await createImageBitmap(f); await read(await shrink(b, b.width, b.height)); } catch { setMsg('That picture would not open. Try a JPEG or PNG.'); } };
+  const chosen = async (f?: File) => { if (!f) return; try { const b = await createImageBitmap(f); await read(await shrink(b, b.width, b.height)); } catch { setMsg(t('That picture would not open. Try a JPEG or PNG.')); } };
 
-  if (!sample) return <p className="text-[12px] text-dim">Card scanning works when you open this app in Claude. Here, tap the cards in below.</p>;
+  if (!sample) return <p className="text-[12px] text-dim">{t('Card scanning works when you open this app in Claude. Here, tap the cards in below.')}</p>;
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
@@ -71,7 +73,7 @@ export function Scanner({ onCards }: { onCards: (t: Target, c: Card[]) => void }
       {live && (
         <div className="grid gap-2">
           <video ref={video} playsInline muted className="w-full max-w-[480px] rounded border border-acc" aria-label="Live camera" />
-          <p className="text-[12px] text-warn">Camera is on. Fit {live === 'hand' ? 'your two cards' : 'the shared cards'} in the picture.</p>
+          <p className="text-[12px] text-warn">{t(live === 'hand' ? 'Camera is on. Fit your two cards in the picture.' : 'Camera is on. Fit the shared cards in the picture.')}</p>
           <div className="flex gap-2"><Btn tone="primary" onClick={() => void snap()}>Take photo</Btn><Btn onClick={stop}>Turn camera off</Btn></div>
         </div>
       )}
@@ -81,7 +83,7 @@ export function Scanner({ onCards }: { onCards: (t: Target, c: Card[]) => void }
         <input ref={file} type="file" accept="image/*" capture="environment" hidden aria-label="Card photo" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void chosen(f); }} />
       </div>
       <p role="status" className="min-h-4 text-[12px]">{msg}</p>
-      <p className="text-[12px] text-dim">Photos go to Claude to be read, which counts toward your usage. The app does not save them.</p>
+      <p className="text-[12px] text-dim">{t('Photos go to Claude to be read, which counts toward your usage. The app does not save them.')}</p>
     </div>
   );
 }

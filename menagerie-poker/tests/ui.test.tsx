@@ -1,6 +1,8 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../src/App';
+import { TABLE_ROWS, missing } from '../src/i18n';
+import { LESSONS } from '../src/ui/Tutorials';
 import { TILES } from '../src/ui/tiles';
 import { StoreProvider, initialState, reducer, loadState } from '../src/state/store';
 
@@ -81,6 +83,42 @@ describe('app UI', () => {
     fireEvent.click(screen.getByText('Show all'));
     expect(screen.queryAllByRole('gridcell', { name: /covered/ })).toHaveLength(0);
   });
+
+  it('swaps hand names for emoji but keeps the worded key', () => {
+    renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Show emoji' }));
+    expect(screen.getByRole('gridcell', { name: 'AA: Any seat' })).toHaveTextContent('👑');
+    expect(within(screen.getByLabelText('Color key')).getByText('Any seat')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show hand names' }));
+    expect(screen.getByRole('gridcell', { name: 'AA: Any seat' })).toHaveTextContent('AA');
+  });
+
+  it('has every label in all three languages', () => {
+    for (const r of TABLE_ROWS) {
+      expect(r, r[0]).toHaveLength(3); expect(r.every((x) => x.trim())).toBe(true);
+      const vars = (x: string) => [...new Set(x.match(/\{\w+\}/g) ?? [])].sort().join();
+      expect(vars(r[1]), r[0]).toBe(vars(r[0])); expect(vars(r[2]), r[0]).toBe(vars(r[0]));
+      expect(r.map((x) => x.split('**').length % 2)).toEqual([1, 1, 1]);
+    }
+    for (const lang of ['fr', 'es']) {
+      const { unmount } = render(<StoreProvider init={initialState()}><App /></StoreProvider>);
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: lang } });
+      missing.clear();
+      for (const i of [0, 1, 2]) fireEvent.click(screen.getAllByRole('radio')[i]);
+      fireEvent.click(screen.getAllByText('Flop')[0]);
+      fireEvent.click(screen.getByRole('button', { name: lang === 'fr' ? 'Suivre' : 'Igualar' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Tutori/ }));
+      for (const l of LESSONS) {
+        fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('listitem')[LESSONS.indexOf(l)].querySelector('button')!);
+        const box = within(screen.getByRole('dialog'));
+        fireEvent.click(box.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))[l.right]);
+        fireEvent.click(box.getByText(lang === 'fr' ? 'Retour aux leçons' : 'Volver a las lecciones'));
+      }
+      expect([...missing]).toEqual([]);
+      expect(screen.getByRole('button', { name: /6\/6/ })).toBeInTheDocument();
+      unmount();
+    }
+  }, 20000);
 
   it('draws complete 8×8 tiles', () => {
     for (const t of Object.values(TILES)) {

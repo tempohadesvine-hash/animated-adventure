@@ -9,7 +9,7 @@ Suits: **Cats = Clubs · Dogs = Diamonds · Hogs = Hearts · Snakes = Spades** (
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 47 tests: poker logic + UI flows
+npm test           # 49 tests: poker logic + UI flows
 npm run build      # typecheck + production build to dist/
 python3 build-single.py   # rebuilds ../poker.html, the one-file version
 ```
@@ -41,7 +41,9 @@ No GTO/solver data is included. Equity code is checked in tests against widely p
 
 ## Completed features
 
-- One chart (default): every 100bb open on a single colour-shaded grid, by earliest seat. Tap a hand or a colour to cover it and test yourself.
+- Language menu: English, French, Spanish (`src/i18n.tsx`). Players, History, Watch and parts of Hand and Practice are still in English.
+- Tutorials: six short lessons with a question each.
+- One chart (default): every 100bb open on a single colour-shaded grid, by earliest seat. Tap a hand or a colour to cover it and test yourself, or switch hand names to emoji.
 - 169-hand matrix with position (UTG–BB), stack (10/20/40/100bb) and scenario (Open, vs Open, Push/Fold) selectors; retro tile map of pack actions (grass = raise, fire = 3-bet, water = call, treasure = all in, wall = fold, always with a worded key), or colour by Chen score, or computed equity; range % per action; per-hand detail.
 - One-tap 52-card picker by animal row + keyboard entry (rank then c/d/h/s, ⌫ undo), random/clear, optional board (3–5).
 - Flop, turn and river trainer (Flop tab): guess fold/check/call/bet/raise first, then see equity against a chosen range, the price of a call and improving cards. The move is a rule of thumb, not GTO.

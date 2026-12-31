@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ANIMAL_SUITS, RANKS, SUITS, type Card, type Rank, type Suit, fullDeck, makeRng, sameCard, shuffle } from '../poker/cards';
 import { AnimalIcon, SUIT_COLOR } from './Animals';
 import { animalBus } from '../state/store';
+import { useT } from '../i18n';
 
 /**
  * One-tap card grid (rows = animal suits). Keyboard: type rank then suit letter, e.g. "a" "h" → A of Hogs (Hearts).
@@ -10,6 +11,7 @@ import { animalBus } from '../state/store';
 export function CardPicker({ value, onChange, max, blocked = [], keyboard = true, label }: {
   value: Card[]; onChange: (c: Card[]) => void; max: number; blocked?: Card[]; keyboard?: boolean; label: string;
 }) {
+  const t = useT();
   const pending = useRef<Rank | null>(null);
   const toggle = (c: Card) => {
     if (blocked.some((b) => sameCard(b, c))) return;
@@ -22,8 +24,8 @@ export function CardPicker({ value, onChange, max, blocked = [], keyboard = true
   useEffect(() => {
     if (!keyboard) return;
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const el = e.target as HTMLElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       const k = e.key.toUpperCase();
       if (e.key === 'Backspace') { onChange(value.slice(0, -1)); return; }
       if (k === '1' || k === '0') { pending.current = 'T'; return; }
@@ -51,11 +53,11 @@ export function CardPicker({ value, onChange, max, blocked = [], keyboard = true
         ))}
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] text-faint">
-        <span className="hidden sm:inline">Keys: rank + c/d/h/s · ⌫ undo</span>
-        <span className="sm:hidden">{value.length}/{max} picked</span>
+        <span className="hidden sm:inline">{keyboard && t('Keys: rank + c/d/h/s · ⌫ undo')}</span>
+        <span className="sm:hidden">{t('{a}/{b} picked', { a: value.length, b: max })}</span>
         <span className="flex gap-1">
-          <button className="rounded border border-line px-2 py-1 text-dim hover:text-fg" onClick={random}>Random</button>
-          <button className="rounded border border-line px-2 py-1 text-dim hover:text-fg disabled:opacity-30" disabled={!value.length} onClick={() => onChange([])}>Clear</button>
+          <button className="rounded border border-line px-2 py-1 text-dim hover:text-fg" onClick={random}>{t('Random')}</button>
+          <button className="rounded border border-line px-2 py-1 text-dim hover:text-fg disabled:opacity-30" disabled={!value.length} onClick={() => onChange([])}>{t('Clear')}</button>
         </span>
       </div>
     </div>

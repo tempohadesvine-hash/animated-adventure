@@ -1,4 +1,4 @@
-import { Component, useState, type ReactNode } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { ANIMAL_SUITS, SUITS, type Card, handLabel } from './poker/cards';
 import { useStore } from './state/store';
 import { AnimalIcon, WanderLayer } from './ui/Animals';
@@ -10,6 +10,9 @@ import { PracticeView } from './ui/PracticeView';
 import { HistoryView } from './ui/HistoryView';
 import { WatchView } from './ui/WatchView';
 import { IdeaQueue } from './ui/IdeaQueue';
+import { LESSONS, Tutorials } from './ui/Tutorials';
+import { Btn } from './ui/kit';
+import { LANGS, useT, type Lang } from './i18n';
 
 const TABS = [
   { id: 'matrix', label: 'Map', glyph: '▦' },
@@ -38,6 +41,10 @@ class Boundary extends Component<{ children: ReactNode }, { err: Error | null }>
 
 export default function App() {
   const { s, d } = useStore();
+  const tr = useT();
+  const [learn, setLearn] = useState(false);
+  const fresh = !s.settings.greeted && !s.settings.learned.length;
+  useEffect(() => { document.documentElement.lang = s.settings.lang; }, [s.settings.lang]);
   const [tab, setTab] = useState<Tab>('matrix');
   const [hole, setHole] = useState<Card[]>([{ rank: 'A', suit: 'h' }, { rank: 'Q', suit: 'h' }]);
   const [spot, setSpot] = useState<Spot>({ pos: 'CO', stack: 100, scenario: 'RFI' });
@@ -59,15 +66,15 @@ export default function App() {
             ))}
           </div>
           <div className="flex gap-1">
-            <Toggle on={s.settings.animals} onClick={() => d({ t: 'settings', patch: { animals: !s.settings.animals } })} label="Animals" />
-            <Toggle on={s.settings.haptics} onClick={() => d({ t: 'settings', patch: { haptics: !s.settings.haptics } })} label="Haptics" />
+            <Toggle on={s.settings.animals} onClick={() => d({ t: 'settings', patch: { animals: !s.settings.animals } })} label={tr('Animals')} />
+            <Toggle on={s.settings.haptics} onClick={() => d({ t: 'settings', patch: { haptics: !s.settings.haptics } })} label={tr('Haptics')} />
           </div>
         </div>
         <nav className="mx-auto hidden max-w-6xl gap-1 px-4 md:flex" aria-label="Sections">
           {TABS.map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}
               className={`border-b px-3 py-2 font-mono text-[11px] tracking-wide transition-colors ${tab === t.id ? 'border-acc text-fg' : 'border-transparent text-dim hover:text-fg'}`}>
-              {t.label}
+              {tr(t.label)}
             </button>
           ))}
         </nav>
@@ -75,8 +82,25 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-3 py-3 sm:px-4">
         <div className="mb-3 flex items-center gap-3 font-mono text-[10px] text-dim sm:hidden" aria-label="Suit legend">
-          {SUITS.map((x) => <span key={x} className="flex items-center gap-0.5"><AnimalIcon suit={x} size={16} />{ANIMAL_SUITS[x].suitName}</span>)}
+          {SUITS.map((x) => <span key={x} className="flex items-center gap-0.5"><AnimalIcon suit={x} size={16} />{tr(ANIMAL_SUITS[x].suitName)}</span>)}
         </div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-[13px]">{tr('Language')}
+            <select value={s.settings.lang} onChange={(e) => d({ t: 'settings', patch: { lang: e.target.value as Lang } })} className="min-h-10 rounded border border-line bg-panel2 px-2 text-[16px]">
+              {LANGS.map((l) => <option key={l.v} value={l.v} lang={l.v}>{l.label}</option>)}
+            </select>
+          </label>
+          <button onClick={() => { setLearn(true); d({ t: 'settings', patch: { greeted: true } }); }} className="min-h-10 rounded border border-acc/50 px-3 text-[14px] font-semibold text-acc">
+            {tr('Tutorials')} {s.settings.learned.length}/{LESSONS.length}
+          </button>
+        </div>
+        {fresh && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded border border-warn/40 bg-warn/5 p-3 text-[14px]">
+            <span className="flex-1 basis-52">{tr('New here? Six short lessons teach you the chart and the math.')}</span>
+            <Btn tone="primary" onClick={() => { setLearn(true); d({ t: 'settings', patch: { greeted: true } }); }}>Start the tutorials</Btn>
+            <Btn onClick={() => d({ t: 'settings', patch: { greeted: true } })}>Not now</Btn>
+          </div>
+        )}
         <Boundary key={tab}>
           <div className="fade-up">
             {tab === 'hand' && <HandView hole={hole} setHole={setHole} spot={spot} setSpot={setSpot} onOpenMatrix={() => setTab('matrix')} />}
@@ -89,7 +113,7 @@ export default function App() {
           </div>
         </Boundary>
         <p className="mt-6 text-center font-mono text-[9px] text-faint">
-          Strategy labels: COMPUTED = in-app Monte Carlo · APPROX = published heuristic · ILLUSTRATIVE = example thresholds. No GTO solutions are included.
+          {tr('Strategy labels: COMPUTED = in-app Monte Carlo · APPROX = published heuristic · ILLUSTRATIVE = example thresholds. No GTO solutions are included.')}
         </p>
       </main>
 
@@ -97,13 +121,14 @@ export default function App() {
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}
             className={`flex flex-col items-center gap-0.5 py-2 font-mono text-[9px] ${tab === t.id ? 'text-acc' : 'text-dim'}`}>
-            <span className="text-sm leading-none">{t.glyph}</span>{t.label}
+            <span className="text-sm leading-none">{t.glyph}</span><span className="max-w-full truncate">{tr(t.label)}</span>
           </button>
         ))}
       </nav>
 
       <WanderLayer enabled={s.settings.animals} />
       <IdeaQueue />
+      {learn && <Tutorials onClose={() => setLearn(false)} onGo={setTab} />}
     </div>
   );
 }
