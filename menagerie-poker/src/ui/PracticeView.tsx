@@ -5,7 +5,7 @@ import { monteCarloEquity } from '../poker/equity';
 import { makeQuestion, summarize, type QuizQuestion } from '../poker/practice';
 import { cryptoId } from '../poker/profile';
 import { ACTIVE_PACK, SCENARIOS, type Action, type Scenario } from '../data/strategy';
-import { Btn, CardChip, Panel, Seg, StatusBadge, pct } from './kit';
+import { Btn, CardChip, Panel, Seg, StatusBadge, Tile, pct } from './kit';
 import { animalBus, buzz, useStore } from '../state/store';
 
 const rng = makeRng(Date.now());
@@ -67,7 +67,7 @@ function RangeQuiz() {
             return (
               <button key={c} onClick={() => answer(c)} disabled={!!given}
                 className={`min-w-24 flex-1 rounded border border-line bg-panel2 px-3 py-3 font-mono text-sm uppercase transition-all ${state}`}>
-                <span className="mr-1 text-[9px] text-faint">{i + 1}</span>{c}
+                <span className="mr-1 text-[9px] text-faint">{i + 1}</span><span className="mx-1 inline-block align-middle"><Tile action={c} size={24} /></span>{c}
               </button>
             );
           })}

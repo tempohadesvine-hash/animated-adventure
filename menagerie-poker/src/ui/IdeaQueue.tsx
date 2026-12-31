@@ -9,7 +9,7 @@ export function IdeaQueue() {
   const [text, setText] = useState('');
   const pending = s.ideas.filter((i) => !i.done).length;
   return (
-    <div className="fixed right-3 bottom-[4.5rem] z-40 md:bottom-4">
+    <div className="own fixed right-3 bottom-[4.5rem] z-40 md:bottom-4">
       {open && (
         <div className="fade-up mb-2 w-72 rounded-md border border-line bg-panel shadow-2xl">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">

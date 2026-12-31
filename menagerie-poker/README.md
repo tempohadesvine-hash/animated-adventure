@@ -9,7 +9,7 @@ Suits: **Cats = Clubs · Dogs = Diamonds · Hogs = Hearts · Snakes = Spades** (
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 30 tests: poker logic + UI flows
+npm test           # 36 tests: poker logic + UI flows
 npm run build      # typecheck + production build to dist/
 SINGLE=1 npx vite build --outDir dist-single   # one self-contained index.html
 ```
@@ -41,7 +41,7 @@ No GTO/solver data is included. Equity code is checked in tests against widely p
 
 ## Completed features
 
-- 169-hand matrix with position (UTG–BB), stack (10/20/40/100bb) and scenario (Open, vs Open, Push/Fold) selectors; colour by pack action, Chen score, or computed equity; range % per action; per-hand detail.
+- 169-hand matrix with position (UTG–BB), stack (10/20/40/100bb) and scenario (Open, vs Open, Push/Fold) selectors; retro tile map of pack actions (grass = raise, fire = 3-bet, water = call, treasure = all in, wall = fold, always with a worded key), or colour by Chen score, or computed equity; range % per action; per-hand detail.
 - One-tap 52-card picker by animal row + keyboard entry (rank then c/d/h/s, ⌫ undo), random/clear, optional board (3–5).
 - Equity calculator vs 1–8 random hands (5,000 sims, win/tie, ±95%) saved to history.
 - Animated cat/dog/hog/snake wander the bottom edge, scatter from the pointer, investigate taps, hop on correct answers, shake on wrong ones, give tips on tap, and warn near the loss limit. Toggleable; respects reduced motion.

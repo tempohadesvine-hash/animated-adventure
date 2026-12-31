@@ -5,7 +5,7 @@ import { ACTIVE_PACK, spotUnavailableReason } from '../data/strategy';
 import { computeStats, EXPLOIT_TIPS, cryptoId } from '../poker/profile';
 import { CardPicker } from './CardPicker';
 import { ACTION_COLOR, SpotSelectors, type Spot } from './MatrixView';
-import { Btn, CardChip, Panel, Seg, StatusBadge, pct } from './kit';
+import { Btn, CardChip, Panel, Seg, StatusBadge, Tile, pct } from './kit';
 import { animalBus, buzz, useStore } from '../state/store';
 
 export function HandView({ hole, setHole, spot, setSpot, onOpenMatrix }: {
@@ -79,8 +79,8 @@ export function HandView({ hole, setHole, spot, setSpot, onOpenMatrix }: {
           <div className="mt-3 flex items-center justify-between gap-3 rounded border border-line bg-panel2 px-3 py-2.5">
             <div>
               <div className="font-mono text-[10px] text-dim">PACK SAYS</div>
-              <div className="font-mono text-2xl uppercase" style={{ color: action && action !== 'fold' ? ACTION_COLOR[action] : 'var(--color-dim)' }}>
-                {unavailable ? '—' : action ?? '…'}
+              <div className="flex items-center gap-2 font-mono text-2xl uppercase" style={{ color: action && action !== 'fold' ? ACTION_COLOR[action] : 'var(--color-dim)' }}>
+                {action && <Tile action={action} size={32} />}<span>{unavailable ? '—' : action ?? '…'}</span>
               </div>
             </div>
             <Btn onClick={onOpenMatrix} disabled={!label}>See in matrix</Btn>

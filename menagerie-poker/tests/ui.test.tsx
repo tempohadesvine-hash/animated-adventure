@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import App from '../src/App';
+import { TILES } from '../src/ui/tiles';
 import { StoreProvider, initialState, reducer, loadState } from '../src/state/store';
 
 const renderApp = () => render(<StoreProvider init={initialState()}><App /></StoreProvider>);
@@ -34,6 +35,24 @@ describe('app UI', () => {
     renderApp();
     fireEvent.click(screen.getAllByText('Matrix')[0]);
     expect(screen.getAllByRole('gridcell')).toHaveLength(169);
+  });
+
+  it('names every map tile in words', () => {
+    renderApp();
+    fireEvent.click(screen.getAllByText('Matrix')[0]);
+    expect(screen.getByRole('gridcell', { name: 'AA: Raise' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('gridcell', { name: '72o: Fold' }));
+    expect(screen.getByText(/72o, blocked/)).toBeInTheDocument();
+    expect(within(screen.getByLabelText('What each tile means')).getByText('Raise')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Chen score' }));
+    expect(screen.getByText('AKs', { selector: 'button' })).toBeInTheDocument();
+  });
+
+  it('draws complete 8×8 tiles', () => {
+    for (const t of Object.values(TILES)) {
+      expect(t.grid).toHaveLength(8);
+      for (const row of t.grid) { expect(row).toHaveLength(8); for (const c of row) expect(t.colors[c]).toBeTruthy(); }
+    }
   });
 
   it('answers a quiz question and records the result', () => {

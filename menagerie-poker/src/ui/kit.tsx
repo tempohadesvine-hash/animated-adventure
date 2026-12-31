@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ANIMAL_SUITS, type Card } from '../poker/cards';
-import { STATUS_INFO, type DataStatus } from '../data/strategy';
+import { STATUS_INFO, type Action, type DataStatus } from '../data/strategy';
+import { tileUrl } from './tiles';
 import { AnimalIcon, SUIT_COLOR } from './Animals';
 
 export function Panel({ title, right, children, className = '' }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) {
@@ -80,6 +81,10 @@ export function Btn({ children, onClick, tone = 'default', disabled, className =
       {children}
     </button>
   );
+}
+
+export function Tile({ action, size = 24 }: { action: Action; size?: number }) {
+  return <i aria-hidden className="inline-block shrink-0 rounded-[2px]" style={{ width: size, height: size, backgroundImage: tileUrl(action), backgroundSize: 'cover' }} />;
 }
 
 export const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
