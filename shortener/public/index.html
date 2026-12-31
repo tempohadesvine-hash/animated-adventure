@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moore Tech links</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf33,#4b3900);--card:light-dark(#fff6d6,#2f2400);--ink:light-dark(#1b1430,#f6f1ff);--hot:light-dark(#b52a18,#ff9c8a)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px 48px;display:grid;gap:22px}h1{font-size:34px;line-height:1.1;margin:0}h2{font-size:20px;margin:0 0 8px}p{margin:0}a{color:inherit}
+section{background:var(--card);padding:16px;border-radius:6px;display:grid;gap:12px}form{display:grid;gap:10px}label{display:grid;gap:4px;font-size:15px}
+input,button{font:inherit;color:inherit;min-height:46px;border-radius:5px;border:1px solid currentColor;padding:8px 12px;background:transparent;width:100%}button{cursor:pointer;font-weight:700;width:auto}.go{background:var(--ink);color:var(--card)}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.l{border-top:1px solid;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;align-items:center}.l b,.l small{overflow-wrap:anywhere}.l small{grid-column:1/-1;opacity:.8}#msg{color:var(--hot);font-weight:700;min-height:1.5em}
+</style></head><body><main>
+<h1>Moore Tech links</h1>
+<section><h2>Get the apps</h2><p><a href="/h">Hushfield for Android</a></p><p><a href="/c">The Catalog for Android</a></p></section>
+<p id="msg" role="status"></p>
+<section id="lock"><h2 id="lt">Owner sign in</h2><form id="lf"><label id="ll">Passphrase<input id="key" type="password" minlength="10" maxlength="200" required autocomplete="current-password"></label><button class="go" id="lb">Sign in</button></form></section>
+<section id="make" hidden><h2>Shorten a link</h2><form id="mf"><label>Long link<input id="url" inputmode="url" autocapitalize="none" maxlength="2000" required></label><label>Short name (optional)<input id="slug" autocapitalize="none" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9\-]*"></label><button class="go">Shorten</button></form><div id="list"></div><button id="out">Sign out</button></section>
+<section id="iq" hidden><h2>Idea queue</h2><form id="if"><input id="idea" aria-label="New idea" maxlength="200" required><button>Add idea</button></form><div id="ideas"></div><p><small>Saved on this device only.</small></p></section>
+</main><script>{
+const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t,get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+let key=get('key')||'',ready=true;
+async function api(method,body,q=''){const r=await fetch('/api/links'+q,{method,headers:{'x-key':key,'content-type':'application/json'},body:body&&JSON.stringify(body)}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||(r.status===429?'Too many tries. Wait a minute.':'Something went wrong. Try again.'));return j}
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e},btn=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b};
+async function list(){const{links}=await api('GET');$('list').replaceChildren(...links.map(l=>{const d=el('div'),s=location.host+'/'+l.slug;d.className='l';d.append(el('b',s),btn('Copy',async e=>{try{await navigator.clipboard.writeText('https://'+s);e.target.textContent='Copied'}catch{say(s)}}));
+  d.append(l.fixed?el('span'):btn('Delete',async()=>{try{await api('DELETE',{slug:l.slug});await list()}catch(e){say(e.message)}}),el('small',l.url));return d}));$('lock').hidden=true;$('make').hidden=$('iq').hidden=false}
+$('lf').onsubmit=async e=>{e.preventDefault();key=$('key').value;try{if(!ready){await api('POST',{},'?claim');ready=true}await list();put('key',key);$('key').value='';say('')}catch(x){key='';say(x.message)}};
+$('mf').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST',{url:$('url').value,slug:$('slug').value});e.target.reset();say('Made '+location.host+'/'+r.slug);await list()}catch(x){say(x.message)}};
+$('out').onclick=()=>{put('key',null);location.reload()};
+let ideas=[];try{ideas=JSON.parse(get('ideas'))||[]}catch{}const draw=()=>{put('ideas',JSON.stringify(ideas));$('ideas').replaceChildren(...ideas.map((t,i)=>{const d=el('div');d.className='l';d.append(el('b',t),btn('Remove',()=>{ideas.splice(i,1);draw()}));return d}))};draw();
+$('if').onsubmit=e=>{e.preventDefault();ideas.unshift($('idea').value.trim());e.target.reset();draw()};
+(async()=>{try{ready=(await(await fetch('/api/links')).json()).ready;if(!ready){$('lt').textContent='Choose your passphrase';$('lb').textContent='Save passphrase';$('key').autocomplete='new-password'}else if(key)await list()}catch(e){key='';say(e.message)}})();
+}</script></body></html>
