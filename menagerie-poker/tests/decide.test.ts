@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseCard } from '../src/poker/cards';
 import { advise, equityVsRange, improvingCards, topHands } from '../src/poker/decide';
-import { combosFor } from '../src/poker/matrix';
+import { ALL_HANDS, combosFor } from '../src/poker/matrix';
+import { BANDS, bandOf } from '../src/poker/onechart';
+import { ACTIVE_PACK } from '../src/data/strategy';
 import { readCards } from '../src/ui/Scanner';
 const c = (s: string) => s.split(' ').map(parseCard);
 
@@ -45,5 +47,12 @@ describe('after the flop', () => {
   it('cleans up scanned cards', () => {
     expect(readCards({ cards: ['Ah', '10d', 'Ah', 'Zz', 5] })).toEqual(c('Ah Td'));
     expect(readCards(null)).toEqual([]);
+  });
+});
+
+describe('one chart', () => {
+  it('gives the same answer as every seat chart, so one chart really is enough', () => {
+    for (const h of ALL_HANDS) for (const [i, b] of BANDS.entries()) if (b.seat)
+      expect(ACTIVE_PACK.decide(h, b.seat, 100, 'RFI') === 'raise', `${h} ${b.seat}`).toBe(BANDS.indexOf(bandOf(h)) <= i);
   });
 });

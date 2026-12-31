@@ -6,6 +6,8 @@ import {
 } from '../data/strategy';
 import { EQ_SAMPLES, computeAllEquities, equityProgress, getEquity, onEquity } from './equityCache';
 import { Panel, Seg, StatusBadge, Tile, pct } from './kit';
+import { OneChart } from './OneChart';
+import { bandOf } from '../poker/onechart';
 import { TILES, tileUrl } from './tiles';
 import { RANKS } from '../poker/cards';
 
@@ -29,11 +31,11 @@ export function SpotSelectors({ spot, setSpot }: { spot: Spot; setSpot: (s: Spot
   );
 }
 
-type Mode = 'strategy' | 'chen' | 'equity';
+type Mode = 'one' | 'strategy' | 'chen' | 'equity';
 
 export function MatrixView({ spot, setSpot, highlight }: { spot: Spot; setSpot: (s: Spot) => void; highlight?: string }) {
   const grid = useMemo(buildMatrix, []);
-  const [mode, setMode] = useState<Mode>('strategy');
+  const [mode, setMode] = useState<Mode>('one');
   const [sel, setSel] = useState<string>(highlight ?? 'AKs');
   const [, tick] = useState(0);
   useEffect(() => { if (highlight) setSel(highlight); }, [highlight]);
@@ -66,18 +68,21 @@ export function MatrixView({ spot, setSpot, highlight }: { spot: Spot; setSpot: 
   };
 
   const map = mode === 'strategy' && !unavailable;
-  const selAction = decide(sel);
+  const one = mode === 'one';
+  const selAction = one ? null : decide(sel);
+  const band = bandOf(sel);
   const selEq = getEquity(sel);
 
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
       <Panel title="Before the flop · what to do with each hand" right={<StatusBadge status={mode === 'equity' ? 'computed' : mode === 'chen' ? 'approximation' : ACTIVE_PACK.status} />}>
         <div className="mb-3 grid gap-2">
-          <SpotSelectors spot={spot} setSpot={setSpot} />
           <Seg label="View" value={mode} onChange={setMode} options={[
-            { v: 'strategy', label: 'Tile map' }, { v: 'chen', label: 'Chen score' }, { v: 'equity', label: 'Equity vs random' },
+            { v: 'one', label: 'One chart' }, { v: 'strategy', label: 'Tile map' }, { v: 'chen', label: 'Chen score' }, { v: 'equity', label: 'Equity vs random' },
           ]} />
+          {mode === 'strategy' && <SpotSelectors spot={spot} setSpot={setSpot} />}
         </div>
+        {mode === 'one' ? <OneChart sel={sel} onSel={setSel} /> : <>
         {unavailable && mode === 'strategy' && (
           <p className="mb-2 rounded border border-warn/30 bg-warn/5 px-2 py-1.5 font-mono text-[11px] text-warn">{unavailable}</p>
         )}
@@ -115,9 +120,16 @@ export function MatrixView({ spot, setSpot, highlight }: { spot: Spot; setSpot: 
           {mode === 'equity' && <span>{equityProgress() < 1 ? `Computing… ${pct(equityProgress(), 0)}` : `${EQ_SAMPLES} Monte Carlo runouts per hand · ±~1.5%`}</span>}
           {mode === 'chen' && <span>Darker = higher Chen score (−1 … 20)</span>}
         </div>
+        </>}
       </Panel>
 
       <Panel title={`Hand · ${sel}`}>
+        {one && (
+          <details key={sel} className="mb-3 text-[16px]">
+            <summary className="cursor-pointer py-2 font-semibold">Show the answer for {sel}</summary>
+            <p className="flex items-center gap-3"><i className="h-10 w-10 shrink-0 rounded border border-line" style={{ background: band.bg }} /><span>{band.seat ? <>Raise: <b>{band.name.toLowerCase()}</b></> : <b>Fold from every seat</b>}</span></p>
+          </details>
+        )}
         {selAction && (
           <div className="mb-3 flex items-center gap-3" aria-live="polite">
             <Tile action={selAction} size={56} />

@@ -43,6 +43,7 @@ describe('app UI', () => {
   it('names every map tile in words', () => {
     renderApp();
     fireEvent.click(screen.getAllByText('Map')[0]);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tile map' }));
     expect(screen.getByRole('gridcell', { name: 'AA: Raise' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('gridcell', { name: '72o: Fold' }));
     expect(screen.getByText(/72o, blocked/)).toBeInTheDocument();
@@ -63,6 +64,22 @@ describe('app UI', () => {
     expect(screen.getByRole('button', { name: 'Check' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Fold' })).toBeNull();
     expect(screen.getByText(/only if everyone at the table agrees/)).toBeInTheDocument();
+  });
+
+  it('opens on one chart and covers hands and colors on tap', () => {
+    renderApp();
+    const aa = () => screen.getByRole('gridcell', { name: /^AA:/ });
+    expect(aa()).toHaveAccessibleName('AA: Any seat');
+    fireEvent.click(aa()); expect(aa()).toHaveAccessibleName('AA: covered');
+    fireEvent.click(aa()); expect(aa()).toHaveAccessibleName('AA: Any seat');
+    const key = within(screen.getByLabelText('Color key')).getByRole('button', { name: /Any seat/ });
+    fireEvent.click(key);
+    expect(aa()).toHaveAccessibleName('AA: covered');
+    expect(screen.getByRole('gridcell', { name: '72o: Fold' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Cover all and test me'));
+    expect(screen.getAllByRole('gridcell', { name: /covered/ })).toHaveLength(169);
+    fireEvent.click(screen.getByText('Show all'));
+    expect(screen.queryAllByRole('gridcell', { name: /covered/ })).toHaveLength(0);
   });
 
   it('draws complete 8×8 tiles', () => {
