@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Catalog #cat</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Techwear, field gear and small apps from Moore Tech in Halifax.">
+<style>@font-face{font-family:"Chakra Petch";font-weight:500;src:url(fonts/chakra-petch-500.woff2) format("woff2")}@font-face{font-family:"Chakra Petch";font-weight:700;src:url(fonts/chakra-petch-700.woff2) format("woff2")}@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;src:url(fonts/atkinson-400.woff2) format("woff2")}@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(fonts/atkinson-700.woff2) format("woff2")}</style>
+<style>
+:root{--bg:#101318;--panel:#171b22;--line:#2a313c;--fg:#e4e8ee;--mute:#9aa4b2;--accent:#7fc4b8;--paw:#e7a0b4;--warn:#e3b45c;--display:"Chakra Petch",ui-monospace,Menlo,monospace;--body:"Atkinson Hyperlegible",system-ui,sans-serif;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#eef1f4;--panel:#fff;--line:#d3d9e0;--fg:#14181e;--mute:#556070;--accent:#23756a;--paw:#b84f6d;--warn:#85590a;color-scheme:light}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding:24px 16px 40px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:32px}
+header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}header svg{width:88px}
+h1{font:700 clamp(30px,8vw,52px)/1 var(--display);margin:0;text-wrap:balance}h1 span{color:var(--paw)}
+header p{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.open{border:1px solid var(--warn);border-radius:4px;padding:12px 16px;margin:0}.open b{color:var(--warn)}
+h2{font:700 20px/1.1 var(--display);color:var(--accent);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;display:grid;gap:8px;align-content:start;min-width:0}
+.item small{font:500 13px var(--display);color:var(--mute)}.item h3{font:700 19px/1.2 var(--display);margin:0}.item p{margin:0;color:var(--mute);font-size:15px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.row b{font:700 18px var(--display)}.row span{font:500 13px var(--display);padding:3px 10px;border-radius:99px;border:1px solid;color:var(--warn)}.row .live{color:var(--accent)}
+.sw{height:64px;border-radius:2px;border:1px solid var(--line)}
+.s1{background:repeating-linear-gradient(0deg,transparent 0 19px,var(--line) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,var(--line) 19px 20px),var(--bg)}
+.s2{background:repeating-linear-gradient(0deg,var(--panel) 0 8px,var(--bg) 8px 14px)}
+.s3{background:radial-gradient(circle at 30% 40%,var(--accent) 0 3px,transparent 4px) 0 0/28px 28px,var(--bg)}
+.s4{background:linear-gradient(135deg,var(--bg) 25%,var(--line) 25% 50%,var(--bg) 50% 75%,var(--line) 75%) 0 0/24px 24px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;margin:0;font-size:15px;color:var(--mute)}.box b{color:var(--fg)}
+form{display:flex;gap:8px}input{flex:1;min-width:0}input,button{font:inherit;font-size:16px;min-height:44px;border-radius:4px;border:1px solid var(--mute);background:var(--bg);color:var(--fg);padding:8px 12px}
+button{font-family:var(--display);cursor:pointer}#ql{list-style:none;margin:10px 0 0;padding:0}#ql li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere;color:var(--fg)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style></head><body><div class="wrap">
+<header><svg viewBox="0 0 100 100" role="img" aria-label="A hooded ninja cat"><path d="M14 52 20 12 40 32H60L80 12 86 52 76 84H24Z" fill="var(--panel)" stroke="var(--paw)" stroke-width="3" stroke-linejoin="round"/><rect x="20" y="44" width="60" height="14" rx="3" fill="var(--fg)"/><path d="M30 51h12M58 51h12" stroke="var(--bg)" stroke-width="4" stroke-linecap="round"/><path d="M44 70 50 74 56 70" fill="none" stroke="var(--paw)" stroke-width="3" stroke-linecap="round"/></svg>
+<div><h1>The Catalog <span>#cat</span></h1><p>Techwear, field gear and small apps from Moore Tech in Halifax.</p></div></header>
+<p class="open"><b>Orders aren't open yet.</b> This is a preview. Prices are planned, in Canadian dollars, and can change.</p>
+<div id="shop" class="wrap" style="width:100%"></div>
+<p class="box"><b>House rules.</b> Masks use original art or the buyer's own face only. Cut-resistant means resistant, not proof. Faraday lining blocks signals to devices and makes no health claim. Orders open once samples pass.</p>
+<section class="box"><h2>Idea queue</h2><form id="f"><input id="idea" aria-label="New idea" maxlength="200" placeholder="An idea for the store"><button>Add</button></form><ul id="ql"></ul><p style="margin:8px 0 0">Ideas are saved on this device only.</p></section>
+</div><script>{
+const S=[['Techwear prints',[['TW-01','Shadow Grid Jacket','All-over print, hidden #cat glyphs in the grid. Water-resistant shell.','$119','Sampling',1],['TW-02','Stripe Mark Hoodie','Low-contrast bands with a single #cat mark on the back.','$79','Sampling',2],['TW-03','Circuit Cat Joggers','Trace pattern that hides a cat in the circuitry.','$69','Sampling',3],['TW-04','Shuriken Scatter Tee','Matte throwing-star scatter, red #cat at the hem.','$39','Sampling',4]]],
+['Field gear',[['FG-01','Faraday Laptop Sleeve','Nickel-copper lined, fits 14 in. Blocks signals to the device inside. No health claims.','$59','Prototype'],['FG-02','Folding Field Multitool','Pliers, driver bits, blade under 6 cm, bottle opener, pry tip.','$34','Sourcing'],['FG-03','Good Boy Trail Bags','Human waste bags for hikers and vanlife, dog-bone print, gel inside. Pack of 6.','$18','Sourcing'],['FG-04','Mesh Face Mask','Silkscreened mesh. Original art faces, or your own face from a photo you upload.','$29','Sampling'],['FG-05','Cut-Resistant Suit','Waterproof shell, aramid panels, Faraday liner, back laptop pouch.','Made to order','R&D']]],
+['Apps and digital',[['AP-01','Dicebound Kingdom','Card-and-dice battler. Plays in the browser against an AI rival.','Pay what you want','Built'],['AP-02','Reel Factory','Turn a short script into a vertical terminal-style video. Or order one done for you.','$25 / reel','Built'],['AP-03','QuietTile','Galaxy Watch tile that looks like a date. Tap it to open Google Wallet.','$1.99','Testing'],['AP-04','Catgotchi','Pixel cat virtual pet, coming to phone and watch.','$1.99','In progress']]]];
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e},$=i=>document.getElementById(i);
+for(const[h,items]of S){const s=el('section'),g=el('div','grid');s.append(el('h2',0,h),g);for(const[k,n,d,p,st,w]of items){const a=el('article','item'),r=el('div','row');if(w)a.append(el('div','sw s'+w));r.append(el('b',0,p),el('span',st==='Built'?'live':'',st));a.append(el('small',0,k),el('h3',0,n),el('p',0,d),r);g.append(a)}$('shop').append(s)}
+let q=[];try{const s=JSON.parse(localStorage.getItem('catalog-ideas'));if(Array.isArray(s))q=s.map(String)}catch{}
+const save=()=>{try{localStorage.setItem('catalog-ideas',JSON.stringify(q))}catch{}draw()},draw=()=>$('ql').replaceChildren(...q.map((t,i)=>{const l=el('li'),b=el('button',0,'Remove');b.onclick=()=>{q.splice(i,1);save()};l.append(el('span',0,t),b);return l}));
+$('f').onsubmit=e=>{e.preventDefault();const t=$('idea').value.trim();if(t){q.unshift(t);$('idea').value='';save()}};draw();
+}</script></body></html>

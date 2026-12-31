@@ -10,6 +10,7 @@ Small phone-first apps and services from Halifax, NS. **Portfolio page:** https:
 | Recap Deck | Notes into recap flashcards | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/deck.html) |
 | Burger Till Trainer | Cash register practice with Canadian tax | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/burger-till.html) |
 | Binary Forge | Build and benchmark a WebAssembly binary | Demo | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/binary-forge.html) |
+| The Catalog | #cat store preview, orders not open yet | Preview | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/catalog.html) · [Android app](android-catalog) |
 | Catgotchi | Real-time pixel cat | Early web version | [open](https://raw.githack.com/tempohadesvine-hash/animated-adventure/main/cat.html) |
 | Harbourline | Calling app, simulated calls | Prototype | not in this repo |
 | Anzan Trainer | Mental abacus drills | Coming soon | not in this repo |
