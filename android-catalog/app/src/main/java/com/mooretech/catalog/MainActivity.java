@@ -1,7 +1,10 @@
 package com.mooretech.catalog;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Insets;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -16,7 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
 
-/** Shows the bundled store page. Everything is in the app: it has no internet permission. */
+/** Shows the bundled store page. Everything is in the app: it has no internet permission. Tip links open in the browser. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net"; // reserved by Google for this
     private WebView web;
@@ -33,7 +36,14 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serve(r); }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                if (r.hasGesture() && "https".equals(u.getScheme()) && "www.paypal.com".equals(u.getHost())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException ignored) { }
+                }
+                return true;
+            }
         });
 
         FrameLayout root = new FrameLayout(this);

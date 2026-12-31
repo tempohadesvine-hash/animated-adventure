@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Catalog Android helper: ./catalog build | install | key | release | logs   (needs Java 17+ and the Android SDK)
+# Catalog Android helper: ./catalog build | install | key | release | tips NAME | logs   (needs Java 17+ and the Android SDK)
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-help}" in
@@ -14,6 +14,10 @@ case "${1:-help}" in
   release)
     [ -f keystore.properties ] || { echo "Run ./catalog key first."; exit 1; }
     python3 sync.py; ./gradlew bundleRelease; ls app/build/outputs/bundle/release/*.aab ;;
+  tips)
+    [[ "${2:-}" =~ ^[A-Za-z0-9]{1,20}$ ]] || { echo "Use: ./catalog tips NAME (your PayPal.me name, letters and numbers only)"; exit 1; }
+    sed -i.bak -E "s#(paypal\.com/paypalme/)[A-Za-z0-9]+#\1$2#g" ../catalog.html; rm ../catalog.html.bak
+    python3 sync.py; echo "Tips now go to paypal.me/$2" ;;
   logs)    adb logcat --pid="$(adb shell pidof com.mooretech.catalog.test)" ;;
   *) sed -n 2p "$0" ;;
 esac
