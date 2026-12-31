@@ -17,6 +17,11 @@ adb shell settings put global hide_error_dialogs 1 # slow emulators pop up 'Laun
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n $PKG/com.mooretech.catalog.MainActivity
 sleep 6; tap 'Tip jar' look; adb exec-out screencap -p > shots/1-top.png
+tap '.5'; sleep 8 # a tip button must hand over to the phone's browser
+adb shell dumpsys activity activities | grep 'ResumedActivity' | tee r.txt
+if grep -q "$PKG" r.txt || ! grep -qi 'chrome\|browser' r.txt; then echo "Tip button did not open the browser"; exit 1; fi
+adb shell am start -n $PKG/com.mooretech.catalog.MainActivity
+sleep 3; tap 'Tip jar' look
 for _ in $(seq 14); do adb shell input swipe 500 1700 500 500 200; done; sleep 2
 tap 'Ideas are saved on this device only.' look; adb exec-out screencap -p > shots/2-end.png
 adb shell input keyevent HOME; sleep 2
